@@ -1,7 +1,45 @@
-﻿<%@ Page Title="Turnos" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Turnos.aspx.cs" Inherits="Web.Turnos" %>
+<%@ Page Title="Turnos" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Turnos.aspx.cs" Inherits="Web.Turnos" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <main aria-labelledby="title">
-    <h2 id="title" class="mt-3"><%: Title %></h2>
-    <p>Pantalla en construcción.</p>
-</main>
+        <h2 id="title" class="mt-3"><%: Title %></h2>
+        <h4>Nuevo turno</h4>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <asp:Label runat="server" AssociatedControlID="ddlPaciente" CssClass="form-label">Paciente</asp:Label>
+                <asp:DropDownList ID="ddlPaciente" runat="server" CssClass="form-select"><asp:ListItem Text="-- Elegir paciente --" Value="0" /></asp:DropDownList>
+            </div>
+            <div class="col-md-4">
+                <asp:Label runat="server" AssociatedControlID="ddlEspecialidad" CssClass="form-label">Especialidad</asp:Label>
+                <asp:DropDownList ID="ddlEspecialidad" runat="server" CssClass="form-select"><asp:ListItem Text="-- Elegir especialidad --" Value="0" /></asp:DropDownList>
+            </div>
+            <div class="col-md-4">
+                <asp:Label runat="server" AssociatedControlID="ddlMedico" CssClass="form-label">Médico</asp:Label>
+                <asp:DropDownList ID="ddlMedico" runat="server" CssClass="form-select"><asp:ListItem Text="-- Elegir médico --" Value="0" /></asp:DropDownList>
+            </div>
+            <div class="col-md-4">
+                <asp:Label runat="server" AssociatedControlID="txtFecha" CssClass="form-label">Fecha</asp:Label>
+                <asp:TextBox ID="txtFecha" runat="server" CssClass="form-control" TextMode="Date"></asp:TextBox>
+            </div>
+            <div class="col-md-4">
+                <asp:Label runat="server" AssociatedControlID="ddlHorario" CssClass="form-label">Horario disponible</asp:Label>
+                <asp:DropDownList ID="ddlHorario" runat="server" CssClass="form-select"><asp:ListItem Text="-- Elegir horario --" Value="0" /></asp:DropDownList>
+            </div>
+            <div class="col-md-12">
+                <asp:Label runat="server" AssociatedControlID="txtObservaciones" CssClass="form-label">Causa de la consulta</asp:Label>
+                <asp:TextBox ID="txtObservaciones" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="2" MaxLength="500"></asp:TextBox>
+            </div>
+        </div>
+        <div class="mb-4">
+            <asp:Button ID="btnAceptar" runat="server" Text="Guardar" CssClass="btn btn-primary" />
+            <asp:Button ID="btnCancelar" runat="server" Text="Cancelar" CssClass="btn btn-secondary" />
+        </div>
+
+        <h4>Turnos</h4>
+        <asp:GridView ID="gvTurnos" runat="server" AutoGenerateColumns="false" DataKeyNames="Id"
+            CssClass="table table-striped" ShowHeaderWhenEmpty="true" EmptyDataText="Todavía no hay turnos para mostrar.">
+            <Columns>
+                <asp:BoundField HeaderText="Número" DataField="Id" />
+            </Columns>
+        </asp:GridView>
+    </main>
 </asp:Content>

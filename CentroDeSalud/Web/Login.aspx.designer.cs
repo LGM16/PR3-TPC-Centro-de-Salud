@@ -13,5 +13,11 @@ namespace Web
 
     public partial class Login
     {
+
+        protected global::System.Web.UI.WebControls.TextBox txtUsuario;
+
+        protected global::System.Web.UI.WebControls.TextBox txtPass;
+
+        protected global::System.Web.UI.WebControls.Button btnIngresar;
     }
 }
