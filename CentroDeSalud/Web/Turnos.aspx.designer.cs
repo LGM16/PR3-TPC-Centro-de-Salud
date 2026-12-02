@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // <generado automáticamente>
 //     Este código fue generado por una herramienta.
 //
@@ -29,6 +29,8 @@ namespace Web
         protected global::System.Web.UI.WebControls.Button btnAceptar;
 
         protected global::System.Web.UI.WebControls.Button btnCancelar;
+
+        protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         protected global::System.Web.UI.WebControls.GridView gvTurnos;
     }

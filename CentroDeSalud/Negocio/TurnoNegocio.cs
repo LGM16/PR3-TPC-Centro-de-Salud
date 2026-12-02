@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using Dominio.Entidades;
+using Dominio.Enums;
+
+namespace Negocio
+{
+    public class TurnoNegocio
+    {
+        public List<Turno> listar()
+        {
+            List<Turno> lista = new List<Turno>();
+            AccesoDatos datos = new AccesoDatos();
+
+            try
+            {
+                datos.setearConsulta(
+                    @"SELECT T.Id, T.Fecha, T.Hora, T.Observaciones, T.Diagnostico, T.IdEstado, T.FechaAlta,
+                             P.Id AS IdPaciente, P.Nombre AS NombrePaciente, P.Apellido AS ApellidoPaciente,
+                             M.Id AS IdMedico, M.Nombre AS NombreMedico, M.Apellido AS ApellidoMedico,
+                             E.Id AS IdEspecialidad, E.Descripcion AS Especialidad
+                      FROM TURNOS T
+                      INNER JOIN PACIENTES P ON T.IdPaciente = P.Id
+                      INNER JOIN MEDICOS M ON T.IdMedico = M.Id
+                      INNER JOIN ESPECIALIDADES E ON T.IdEspecialidad = E.Id
+                      ORDER BY T.Fecha, T.Hora, T.Id");
+                datos.ejecutarLectura();
+
+                while (datos.Lector.Read())
+                {
+                    Turno aux = new Turno();
+                    aux.Id = (int)datos.Lector["Id"];
+                    aux.Fecha = (DateTime)datos.Lector["Fecha"];
+                    aux.Hora = (TimeSpan)datos.Lector["Hora"];
+                    aux.Observaciones = (string)datos.Lector["Observaciones"];
+                    aux.Diagnostico = datos.Lector["Diagnostico"] as string;
+                    aux.Estado = (EstadoTurno)(int)datos.Lector["IdEstado"];
+                    aux.FechaAlta = (DateTime)datos.Lector["FechaAlta"];
+
+                    aux.Paciente = new Paciente();
+                    aux.Paciente.Id = (int)datos.Lector["IdPaciente"];
+                    aux.Paciente.Nombre = (string)datos.Lector["NombrePaciente"];
+                    aux.Paciente.Apellido = (string)datos.Lector["ApellidoPaciente"];
+
+                    aux.Medico = new Medico();
+                    aux.Medico.Id = (int)datos.Lector["IdMedico"];
+                    aux.Medico.Nombre = (string)datos.Lector["NombreMedico"];
+                    aux.Medico.Apellido = (string)datos.Lector["ApellidoMedico"];
+
+                    aux.Especialidad = new Especialidad();
+                    aux.Especialidad.Id = (int)datos.Lector["IdEspecialidad"];
+                    aux.Especialidad.Descripcion = (string)datos.Lector["Especialidad"];
+
+                    lista.Add(aux);
+                }
+
+                return lista;
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
+    }
+}

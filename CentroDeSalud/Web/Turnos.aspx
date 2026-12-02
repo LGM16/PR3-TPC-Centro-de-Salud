@@ -35,10 +35,27 @@
         </div>
 
         <h4>Turnos</h4>
+        <asp:Label ID="lblMensaje" runat="server" Visible="false" CssClass="alert alert-danger d-block"></asp:Label>
         <asp:GridView ID="gvTurnos" runat="server" AutoGenerateColumns="false" DataKeyNames="Id"
             CssClass="table table-striped" ShowHeaderWhenEmpty="true" EmptyDataText="Todavía no hay turnos para mostrar.">
             <Columns>
                 <asp:BoundField HeaderText="Número" DataField="Id" />
+                <asp:TemplateField HeaderText="Paciente">
+                    <ItemTemplate><%#: Eval("Paciente.NombreCompleto") %></ItemTemplate>
+                </asp:TemplateField>
+                <asp:TemplateField HeaderText="Médico">
+                    <ItemTemplate><%#: Eval("Medico.NombreCompleto") %></ItemTemplate>
+                </asp:TemplateField>
+                <asp:TemplateField HeaderText="Especialidad">
+                    <ItemTemplate><%#: Eval("Especialidad.Descripcion") %></ItemTemplate>
+                </asp:TemplateField>
+                <asp:BoundField HeaderText="Fecha" DataField="Fecha" DataFormatString="{0:dd/MM/yyyy}" />
+                <asp:TemplateField HeaderText="Hora">
+                    <ItemTemplate><%# ((TimeSpan)Eval("Hora")).ToString(@"hh\:mm") %></ItemTemplate>
+                </asp:TemplateField>
+                <asp:TemplateField HeaderText="Estado">
+                    <ItemTemplate><%#: (Dominio.Enums.EstadoTurno)Eval("Estado") == Dominio.Enums.EstadoTurno.NoAsistio ? "No asistió" : Eval("Estado").ToString() %></ItemTemplate>
+                </asp:TemplateField>
             </Columns>
         </asp:GridView>
     </main>
