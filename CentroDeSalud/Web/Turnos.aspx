@@ -14,11 +14,11 @@
             </div>
             <div class="col-md-4">
                 <asp:Label runat="server" AssociatedControlID="ddlMedico" CssClass="form-label">Médico</asp:Label>
-                <asp:DropDownList ID="ddlMedico" runat="server" CssClass="form-select"><asp:ListItem Text="-- Elegir médico --" Value="0" /></asp:DropDownList>
+                <asp:DropDownList ID="ddlMedico" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="ddlMedico_SelectedIndexChanged"><asp:ListItem Text="-- Elegir médico --" Value="0" /></asp:DropDownList>
             </div>
             <div class="col-md-4">
                 <asp:Label runat="server" AssociatedControlID="txtFecha" CssClass="form-label">Fecha</asp:Label>
-                <asp:TextBox ID="txtFecha" runat="server" CssClass="form-control" TextMode="Date"></asp:TextBox>
+                <asp:TextBox ID="txtFecha" runat="server" CssClass="form-control" TextMode="Date" AutoPostBack="true" OnTextChanged="txtFecha_TextChanged"></asp:TextBox>
             </div>
             <div class="col-md-4">
                 <asp:Label runat="server" AssociatedControlID="ddlHorario" CssClass="form-label">Horario disponible</asp:Label>

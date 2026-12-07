@@ -61,5 +61,79 @@ namespace Negocio
                 datos.cerrarConexion();
             }
         }
+
+        public List<TimeSpan> horariosDisponibles(int idMedico, DateTime fecha)
+        { 
+            List<TimeSpan> horarios = new List<TimeSpan>();
+            AccesoDatos datos = new AccesoDatos();
+
+            try
+            {
+                datos.setearConsulta(
+                    @"SELECT HoraEntrada, HoraSalida
+                        FROM MEDICOS
+                        INNER JOIN TURNOS_TRABAJO
+                        ON MEDICOS.IdTurnoTrabajo = TURNOS_TRABAJO.Id
+
+                        WHERE MEDICOS.Id = @idMedico");
+
+                datos.setearParametro("@idMedico", idMedico);
+
+                datos.ejecutarLectura();
+                // comprobar que existe fila
+                if (datos.Lector.Read())
+                {
+                    TimeSpan horaActual = (TimeSpan)datos.Lector["HoraEntrada"];
+                    TimeSpan horaSalida = (TimeSpan)datos.Lector["HoraSalida"];
+
+                    while (horaActual < horaSalida)
+                    {
+                        horarios.Add(horaActual);
+                        horaActual = horaActual + TimeSpan.FromHours(1);
+                    }
+                }
+
+               
+
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+
+            AccesoDatos datosOcupados = new AccesoDatos();
+
+            try
+            {
+                datosOcupados.setearConsulta(
+                    @"SELECT Hora
+                        FROM TURNOS
+                        WHERE IdMedico = @idMedico AND Fecha = @fecha AND IdEstado <> 3");
+                datosOcupados.setearParametro("@idMedico", idMedico);
+                datosOcupados.setearParametro("@fecha", fecha.Date);
+                datosOcupados.ejecutarLectura();
+                while (datosOcupados.Lector.Read())
+                {
+                    TimeSpan horaOcupada = (TimeSpan)datosOcupados.Lector["Hora"];
+                    horarios.Remove(horaOcupada);
+                }
+            }
+            finally
+            {
+                datosOcupados.cerrarConexion();
+            }
+
+            if (fecha.Date < DateTime.Now.Date)
+            {
+                horarios.Clear();
+            }
+
+            if (fecha.Date == DateTime.Now.Date)
+            {
+                TimeSpan horaActual = DateTime.Now.TimeOfDay;
+                horarios.RemoveAll(h => h <= horaActual);
+            }
+            return horarios;
+        }
     }
 }
