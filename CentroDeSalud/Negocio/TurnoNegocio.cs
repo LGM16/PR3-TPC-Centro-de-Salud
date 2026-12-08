@@ -73,12 +73,12 @@ namespace Negocio
             if (horarios.Count == 0)
                 return horarios;
 
-            HashSet<TimeSpan> ocupados = obtenerHorariosOcupados(idMedico, fecha, porMedico: true);
+            List<TimeSpan> ocupados = obtenerHorariosOcupados(idMedico, fecha, porMedico: true);
             horarios.RemoveAll(hora => fecha.Date.Add(hora) <= ahora || ocupados.Contains(hora));
             return horarios;
         }
 
-        private static List<TimeSpan> obtenerHorariosDeJornada(int idMedico)
+        private List<TimeSpan> obtenerHorariosDeJornada(int idMedico)
         {
             List<TimeSpan> horarios = new List<TimeSpan>();
             TimeSpan duracion = TimeSpan.FromHours(1);
@@ -111,14 +111,19 @@ namespace Negocio
             }
         }
 
-        private static HashSet<TimeSpan> obtenerHorariosOcupados(int id, DateTime fecha, bool porMedico)
+        private List<TimeSpan> obtenerHorariosOcupados(int id, DateTime fecha, bool porMedico)
         {
-            HashSet<TimeSpan> horarios = new HashSet<TimeSpan>();
+            List<TimeSpan> horarios = new List<TimeSpan>();
             AccesoDatos datos = new AccesoDatos();
 
             try
             {
-                string filtro = porMedico ? "IdMedico = @id" : "IdPaciente = @id";
+                string filtro;
+                if (porMedico)
+                    filtro = "IdMedico = @id";
+                else
+                    filtro = "IdPaciente = @id";
+
                 datos.setearConsulta(
                     @"SELECT Hora FROM TURNOS
                       WHERE Fecha = @fecha AND IdEstado <> @cancelado AND " + filtro);
@@ -138,7 +143,7 @@ namespace Negocio
             }
         }
 
-        private static void validarPacienteYEspecialidad(Turno turno)
+        private void validarPacienteYEspecialidad(Turno turno)
         {
             AccesoDatos datos = new AccesoDatos();
 
@@ -146,25 +151,25 @@ namespace Negocio
             {
                 datos.setearConsulta(
                     @"SELECT
-                          CASE WHEN EXISTS (
-                              SELECT 1 FROM PACIENTES WHERE Id = @paciente AND Activo = 1
-                          ) THEN 1 ELSE 0 END AS PacienteActivo,
-                          CASE WHEN EXISTS (
-                              SELECT 1
+                          (
+                              SELECT COUNT(*) FROM PACIENTES WHERE Id = @paciente AND Activo = 1
+                          ) AS CantidadPacientesActivos,
+                          (
+                              SELECT COUNT(*)
                               FROM MEDICOS_ESPECIALIDADES ME
                               INNER JOIN ESPECIALIDADES E ON E.Id = ME.IdEspecialidad
                               WHERE ME.IdMedico = @medico AND E.Id = @especialidad AND E.Activo = 1
-                          ) THEN 1 ELSE 0 END AS EspecialidadHabilitada");
+                          ) AS CantidadEspecialidadesHabilitadas");
                 datos.setearParametro("@paciente", turno.Paciente.Id);
                 datos.setearParametro("@medico", turno.Medico.Id);
                 datos.setearParametro("@especialidad", turno.Especialidad.Id);
                 datos.ejecutarLectura();
                 datos.Lector.Read();
 
-                if ((int)datos.Lector["PacienteActivo"] == 0)
+                if ((int)datos.Lector["CantidadPacientesActivos"] == 0)
                     throw new ArgumentException("Seleccioná un paciente activo.");
 
-                if ((int)datos.Lector["EspecialidadHabilitada"] == 0)
+                if ((int)datos.Lector["CantidadEspecialidadesHabilitadas"] == 0)
                     throw new ArgumentException("El médico debe atender en la especialidad activa seleccionada.");
             }
             finally
@@ -173,7 +178,7 @@ namespace Negocio
             }
         }
 
-        private static string validarAlta(Turno turno)
+        private string validarAlta(Turno turno)
         {
             if (turno == null || turno.Paciente == null || turno.Paciente.Id <= 0)
                 throw new ArgumentException("Seleccioná un paciente válido.");
@@ -183,14 +188,15 @@ namespace Negocio
                 throw new ArgumentException("Seleccioná una especialidad válida.");
 
             TimeSpan hora = turno.Hora;
-            if (hora < TimeSpan.Zero || hora >= TimeSpan.FromDays(1) || hora.Ticks % TimeSpan.TicksPerHour != 0)
+            if (hora < TimeSpan.Zero || hora >= TimeSpan.FromHours(24) || hora != TimeSpan.FromHours(hora.Hours))
                 throw new ArgumentException("El turno debe empezar en una hora entera.");
             if (turno.Fecha.Date.Add(hora) <= DateTime.Now)
                 throw new ArgumentException("Elegí una fecha y hora futuras para el turno.");
 
-            string motivo = turno.Observaciones?.Trim();
-            if (string.IsNullOrEmpty(motivo))
+            if (string.IsNullOrWhiteSpace(turno.Observaciones))
                 throw new ArgumentException("Ingresá el motivo de la consulta.");
+
+            string motivo = turno.Observaciones.Trim();
             if (motivo.Length > 500)
                 throw new ArgumentException("El motivo de la consulta admite hasta 500 caracteres.");
 
@@ -208,6 +214,30 @@ namespace Negocio
                 throw new ArgumentException("El paciente ya tiene un turno en ese horario.");
 
             return motivo;
+        }
+
+        public void cancelar(int id)
+        {
+            AccesoDatos datos = new AccesoDatos();
+
+            try
+            {
+                datos.setearConsulta(
+                    @"UPDATE TURNOS
+                      SET IdEstado = @cancelado
+                      WHERE Id = @id AND IdEstado IN (@nuevo, @reprogramado)");
+                datos.setearParametro("@id", id);
+                datos.setearParametro("@cancelado", (int)EstadoTurno.Cancelado);
+                datos.setearParametro("@nuevo", (int)EstadoTurno.Nuevo);
+                datos.setearParametro("@reprogramado", (int)EstadoTurno.Reprogramado);
+
+                if (datos.ejecutarAccion() == 0)
+                    throw new ArgumentException("El turno no existe o su estado actual no permite cancelarlo.");
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
         }
 
         public void agregar(Turno nuevo)
@@ -231,9 +261,12 @@ namespace Negocio
 
                 datos.ejecutarAccion();
             }
-            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            catch (SqlException ex)
             {
-                throw new ArgumentException("El médico o el paciente ya tiene un turno en ese horario. Elegí otro.", ex);
+                if (ex.Number == 2601 || ex.Number == 2627)
+                    throw new ArgumentException("El médico o el paciente ya tiene un turno en ese horario. Elegí otro.", ex);
+
+                throw;
             }
             finally
             {

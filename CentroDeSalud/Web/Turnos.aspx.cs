@@ -32,7 +32,50 @@ namespace Web
             catch (Exception)
             {
                 lblMensaje.Text = "No se pudo leer la lista de turnos.";
+                lblMensaje.CssClass = "alert alert-danger d-block";
                 lblMensaje.Visible = true;
+            }
+        }
+
+        protected void gvTurnos_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "CancelarTurno" ||
+                !(e.CommandSource is Control control) ||
+                !(control.NamingContainer is GridViewRow fila))
+                return;
+
+            int id = (int)gvTurnos.DataKeys[fila.RowIndex]["Id"];
+            TurnoNegocio negocio = new TurnoNegocio();
+            lblMensaje.Visible = true;
+            lblMensaje.CssClass = "alert alert-danger d-block";
+
+            try
+            {
+                negocio.cancelar(id);
+            }
+            catch (ArgumentException ex)
+            {
+                lblMensaje.Text = ex.Message;
+                return;
+            }
+            catch (Exception)
+            {
+                lblMensaje.Text = "No se pudo cancelar el turno.";
+                return;
+            }
+
+            lblMensaje.Text = "Turno cancelado. El horario quedó liberado.";
+            lblMensaje.CssClass = "alert alert-success d-block";
+            cargarGrilla();
+
+            try
+            {
+                cargarHorariosDisponibles();
+            }
+            catch (Exception)
+            {
+                lblMensaje.Text = "El turno se canceló, pero no se pudieron actualizar los horarios.";
+                lblMensaje.CssClass = "alert alert-warning d-block";
             }
         }
 
