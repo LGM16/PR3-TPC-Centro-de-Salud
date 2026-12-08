@@ -12,6 +12,7 @@ namespace Web
         {
             if (!IsPostBack)
             {
+                txtObservaciones.Attributes["maxlength"] = txtObservaciones.MaxLength.ToString();
                 cargarGrilla();
                 cargarPacientes();
                 cargarEspecialidades();

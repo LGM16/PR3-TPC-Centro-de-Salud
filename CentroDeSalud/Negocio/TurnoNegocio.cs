@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using Dominio.Entidades;
 using Dominio.Enums;
 
@@ -63,108 +64,176 @@ namespace Negocio
         }
 
         public List<TimeSpan> horariosDisponibles(int idMedico, DateTime fecha)
-        { 
+        {
+            DateTime ahora = DateTime.Now;
+            if (idMedico <= 0 || fecha.Date < ahora.Date)
+                return new List<TimeSpan>();
+
+            List<TimeSpan> horarios = obtenerHorariosDeJornada(idMedico);
+            if (horarios.Count == 0)
+                return horarios;
+
+            HashSet<TimeSpan> ocupados = obtenerHorariosOcupados(idMedico, fecha, porMedico: true);
+            horarios.RemoveAll(hora => fecha.Date.Add(hora) <= ahora || ocupados.Contains(hora));
+            return horarios;
+        }
+
+        private static List<TimeSpan> obtenerHorariosDeJornada(int idMedico)
+        {
             List<TimeSpan> horarios = new List<TimeSpan>();
+            TimeSpan duracion = TimeSpan.FromHours(1);
             AccesoDatos datos = new AccesoDatos();
 
             try
             {
                 datos.setearConsulta(
-                    @"SELECT HoraEntrada, HoraSalida
-                        FROM MEDICOS
-                        INNER JOIN TURNOS_TRABAJO
-                        ON MEDICOS.IdTurnoTrabajo = TURNOS_TRABAJO.Id
-
-                        WHERE MEDICOS.Id = @idMedico");
-
+                    @"SELECT TT.HoraEntrada, TT.HoraSalida
+                      FROM MEDICOS M
+                      INNER JOIN TURNOS_TRABAJO TT ON TT.Id = M.IdTurnoTrabajo
+                      WHERE M.Id = @idMedico AND M.Activo = 1 AND TT.Activo = 1");
                 datos.setearParametro("@idMedico", idMedico);
-
                 datos.ejecutarLectura();
-                // comprobar que existe fila
+
                 if (datos.Lector.Read())
                 {
-                    TimeSpan horaActual = (TimeSpan)datos.Lector["HoraEntrada"];
-                    TimeSpan horaSalida = (TimeSpan)datos.Lector["HoraSalida"];
+                    TimeSpan entrada = (TimeSpan)datos.Lector["HoraEntrada"];
+                    TimeSpan salida = (TimeSpan)datos.Lector["HoraSalida"];
 
-                    while (horaActual < horaSalida)
-                    {
-                        horarios.Add(horaActual);
-                        horaActual = horaActual + TimeSpan.FromHours(1);
-                    }
+                    for (TimeSpan hora = entrada; hora + duracion <= salida; hora += duracion)
+                        horarios.Add(hora);
                 }
 
-               
-
+                return horarios;
             }
             finally
             {
                 datos.cerrarConexion();
             }
+        }
 
-            AccesoDatos datosOcupados = new AccesoDatos();
+        private static HashSet<TimeSpan> obtenerHorariosOcupados(int id, DateTime fecha, bool porMedico)
+        {
+            HashSet<TimeSpan> horarios = new HashSet<TimeSpan>();
+            AccesoDatos datos = new AccesoDatos();
 
             try
             {
-                datosOcupados.setearConsulta(
-                    @"SELECT Hora
-                        FROM TURNOS
-                        WHERE IdMedico = @idMedico AND Fecha = @fecha AND IdEstado <> 3");
-                datosOcupados.setearParametro("@idMedico", idMedico);
-                datosOcupados.setearParametro("@fecha", fecha.Date);
-                datosOcupados.ejecutarLectura();
-                while (datosOcupados.Lector.Read())
-                {
-                    TimeSpan horaOcupada = (TimeSpan)datosOcupados.Lector["Hora"];
-                    horarios.Remove(horaOcupada);
-                }
+                string filtro = porMedico ? "IdMedico = @id" : "IdPaciente = @id";
+                datos.setearConsulta(
+                    @"SELECT Hora FROM TURNOS
+                      WHERE Fecha = @fecha AND IdEstado <> @cancelado AND " + filtro);
+                datos.setearParametro("@id", id);
+                datos.setearParametro("@fecha", fecha.Date);
+                datos.setearParametro("@cancelado", (int)EstadoTurno.Cancelado);
+                datos.ejecutarLectura();
+
+                while (datos.Lector.Read())
+                    horarios.Add((TimeSpan)datos.Lector["Hora"]);
+
+                return horarios;
             }
             finally
             {
-                datosOcupados.cerrarConexion();
+                datos.cerrarConexion();
             }
+        }
 
-            if (fecha.Date < DateTime.Now.Date)
-            {
-                horarios.Clear();
-            }
+        private static void validarPacienteYEspecialidad(Turno turno)
+        {
+            AccesoDatos datos = new AccesoDatos();
 
-            if (fecha.Date == DateTime.Now.Date)
+            try
             {
-                TimeSpan horaActual = DateTime.Now.TimeOfDay;
-                horarios.RemoveAll(h => h <= horaActual);
+                datos.setearConsulta(
+                    @"SELECT
+                          CASE WHEN EXISTS (
+                              SELECT 1 FROM PACIENTES WHERE Id = @paciente AND Activo = 1
+                          ) THEN 1 ELSE 0 END AS PacienteActivo,
+                          CASE WHEN EXISTS (
+                              SELECT 1
+                              FROM MEDICOS_ESPECIALIDADES ME
+                              INNER JOIN ESPECIALIDADES E ON E.Id = ME.IdEspecialidad
+                              WHERE ME.IdMedico = @medico AND E.Id = @especialidad AND E.Activo = 1
+                          ) THEN 1 ELSE 0 END AS EspecialidadHabilitada");
+                datos.setearParametro("@paciente", turno.Paciente.Id);
+                datos.setearParametro("@medico", turno.Medico.Id);
+                datos.setearParametro("@especialidad", turno.Especialidad.Id);
+                datos.ejecutarLectura();
+                datos.Lector.Read();
+
+                if ((int)datos.Lector["PacienteActivo"] == 0)
+                    throw new ArgumentException("Seleccioná un paciente activo.");
+
+                if ((int)datos.Lector["EspecialidadHabilitada"] == 0)
+                    throw new ArgumentException("El médico debe atender en la especialidad activa seleccionada.");
             }
-            return horarios;
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
+
+        private static string validarAlta(Turno turno)
+        {
+            if (turno == null || turno.Paciente == null || turno.Paciente.Id <= 0)
+                throw new ArgumentException("Seleccioná un paciente válido.");
+            if (turno.Medico == null || turno.Medico.Id <= 0)
+                throw new ArgumentException("Seleccioná un médico válido.");
+            if (turno.Especialidad == null || turno.Especialidad.Id <= 0)
+                throw new ArgumentException("Seleccioná una especialidad válida.");
+
+            TimeSpan hora = turno.Hora;
+            if (hora < TimeSpan.Zero || hora >= TimeSpan.FromDays(1) || hora.Ticks % TimeSpan.TicksPerHour != 0)
+                throw new ArgumentException("El turno debe empezar en una hora entera.");
+            if (turno.Fecha.Date.Add(hora) <= DateTime.Now)
+                throw new ArgumentException("Elegí una fecha y hora futuras para el turno.");
+
+            string motivo = turno.Observaciones?.Trim();
+            if (string.IsNullOrEmpty(motivo))
+                throw new ArgumentException("Ingresá el motivo de la consulta.");
+            if (motivo.Length > 500)
+                throw new ArgumentException("El motivo de la consulta admite hasta 500 caracteres.");
+
+            validarPacienteYEspecialidad(turno);
+
+            List<TimeSpan> horarios = obtenerHorariosDeJornada(turno.Medico.Id);
+            if (horarios.Count == 0)
+                throw new ArgumentException("El médico debe estar activo y tener un turno de trabajo activo.");
+            if (!horarios.Contains(hora))
+                throw new ArgumentException("El turno debe quedar dentro del horario de trabajo del médico.");
+
+            if (obtenerHorariosOcupados(turno.Medico.Id, turno.Fecha, porMedico: true).Contains(hora))
+                throw new ArgumentException("El médico ya tiene un turno en ese horario.");
+            if (obtenerHorariosOcupados(turno.Paciente.Id, turno.Fecha, porMedico: false).Contains(hora))
+                throw new ArgumentException("El paciente ya tiene un turno en ese horario.");
+
+            return motivo;
         }
 
         public void agregar(Turno nuevo)
         {
-            if (string.IsNullOrWhiteSpace(nuevo.Observaciones))
-                throw new ArgumentException("Ingresa el motivo de la consulta");
-
-            if(!horariosDisponibles(nuevo.Medico.Id, nuevo.Fecha)
-                .Contains(nuevo.Hora))
-                throw new ArgumentException("El horario seleccionado no está disponible.");
-
+            string motivo = validarAlta(nuevo);
             AccesoDatos datos = new AccesoDatos();
 
             try
             {
                 datos.setearConsulta(
                     @"INSERT INTO TURNOS
-            (IdPaciente, IdMedico, IdEspecialidad,
-             Fecha, Hora, Observaciones)
-            VALUES
-            (@IdPaciente, @IdMedico, @IdEspecialidad,
-             @Fecha, @Hora, @Observaciones)");
+                      (IdPaciente, IdMedico, IdEspecialidad, Fecha, Hora, Observaciones)
+                      VALUES (@IdPaciente, @IdMedico, @IdEspecialidad, @Fecha, @Hora, @Observaciones)");
 
                 datos.setearParametro("@IdPaciente", nuevo.Paciente.Id);
                 datos.setearParametro("@IdMedico", nuevo.Medico.Id);
                 datos.setearParametro("@IdEspecialidad", nuevo.Especialidad.Id);
                 datos.setearParametro("@Fecha", nuevo.Fecha.Date);
                 datos.setearParametro("@Hora", nuevo.Hora);
-                datos.setearParametro("@Observaciones", nuevo.Observaciones.Trim());
+                datos.setearParametro("@Observaciones", motivo);
 
                 datos.ejecutarAccion();
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            {
+                throw new ArgumentException("El médico o el paciente ya tiene un turno en ese horario. Elegí otro.", ex);
             }
             finally
             {
