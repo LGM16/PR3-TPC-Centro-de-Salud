@@ -36,7 +36,7 @@
 
         <h4>Turnos</h4>
         <asp:Label ID="lblMensaje" runat="server" Visible="false" CssClass="alert alert-danger d-block"></asp:Label>
-        <asp:GridView ID="gvTurnos" runat="server" AutoGenerateColumns="false" DataKeyNames="Id"
+        <asp:GridView ID="gvTurnos" runat="server" AutoGenerateColumns="false" DataKeyNames="Id" OnRowCommand="gvTurnos_RowCommand"
             CssClass="table table-striped" ShowHeaderWhenEmpty="true" EmptyDataText="Todavía no hay turnos para mostrar.">
             <Columns>
                 <asp:BoundField HeaderText="Número" DataField="Id" />
@@ -55,6 +55,14 @@
                 </asp:TemplateField>
                 <asp:TemplateField HeaderText="Estado">
                     <ItemTemplate><%#: (Dominio.Enums.EstadoTurno)Eval("Estado") == Dominio.Enums.EstadoTurno.NoAsistio ? "No asistió" : Eval("Estado").ToString() %></ItemTemplate>
+                </asp:TemplateField>
+                <asp:TemplateField HeaderText="Acciones">
+                    <ItemTemplate>
+                        <asp:Button ID="btnCancelarTurno" runat="server" Text="Cancelar turno"
+                            CommandName="CancelarTurno" CausesValidation="false" CssClass="btn btn-outline-danger btn-sm"
+                            Visible='<%# (Dominio.Enums.EstadoTurno)Eval("Estado") == Dominio.Enums.EstadoTurno.Nuevo || (Dominio.Enums.EstadoTurno)Eval("Estado") == Dominio.Enums.EstadoTurno.Reprogramado %>'
+                            OnClientClick="return confirm('¿Cancelar este turno y liberar su horario?');" />
+                    </ItemTemplate>
                 </asp:TemplateField>
             </Columns>
         </asp:GridView>

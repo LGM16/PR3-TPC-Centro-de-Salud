@@ -210,6 +210,30 @@ namespace Negocio
             return motivo;
         }
 
+        public void cancelar(int id)
+        {
+            AccesoDatos datos = new AccesoDatos();
+
+            try
+            {
+                datos.setearConsulta(
+                    @"UPDATE TURNOS
+                      SET IdEstado = @cancelado
+                      WHERE Id = @id AND IdEstado IN (@nuevo, @reprogramado)");
+                datos.setearParametro("@id", id);
+                datos.setearParametro("@cancelado", (int)EstadoTurno.Cancelado);
+                datos.setearParametro("@nuevo", (int)EstadoTurno.Nuevo);
+                datos.setearParametro("@reprogramado", (int)EstadoTurno.Reprogramado);
+
+                if (datos.ejecutarAccion() == 0)
+                    throw new ArgumentException("El turno no existe o su estado actual no permite cancelarlo.");
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
+
         public void agregar(Turno nuevo)
         {
             string motivo = validarAlta(nuevo);
