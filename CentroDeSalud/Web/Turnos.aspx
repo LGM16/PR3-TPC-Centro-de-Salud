@@ -10,7 +10,7 @@
             </div>
             <div class="col-md-4">
                 <asp:Label runat="server" AssociatedControlID="ddlEspecialidad" CssClass="form-label">Especialidad</asp:Label>
-                <asp:DropDownList ID="ddlEspecialidad" runat="server" CssClass="form-select"><asp:ListItem Text="-- Elegir especialidad --" Value="0" /></asp:DropDownList>
+                <asp:DropDownList ID="ddlEspecialidad" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="ddlEspecialidad_SelectedIndexChanged"><asp:ListItem Text="-- Elegir especialidad --" Value="0" /></asp:DropDownList>
             </div>
             <div class="col-md-4">
                 <asp:Label runat="server" AssociatedControlID="ddlMedico" CssClass="form-label">Médico</asp:Label>
@@ -30,7 +30,7 @@
             </div>
         </div>
         <div class="mb-4">
-            <asp:Button ID="btnAceptar" runat="server" Text="Guardar" CssClass="btn btn-primary" />
+            <asp:Button ID="btnAceptar" runat="server" Text="Guardar" CssClass="btn btn-primary" OnClick="btnAceptar_Click" />
             <asp:Button ID="btnCancelar" runat="server" Text="Cancelar" CssClass="btn btn-secondary" />
         </div>
 

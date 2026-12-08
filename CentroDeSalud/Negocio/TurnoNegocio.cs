@@ -135,5 +135,41 @@ namespace Negocio
             }
             return horarios;
         }
+
+        public void agregar(Turno nuevo)
+        {
+            if (string.IsNullOrWhiteSpace(nuevo.Observaciones))
+                throw new ArgumentException("Ingresa el motivo de la consulta");
+
+            if(!horariosDisponibles(nuevo.Medico.Id, nuevo.Fecha)
+                .Contains(nuevo.Hora))
+                throw new ArgumentException("El horario seleccionado no está disponible.");
+
+            AccesoDatos datos = new AccesoDatos();
+
+            try
+            {
+                datos.setearConsulta(
+                    @"INSERT INTO TURNOS
+            (IdPaciente, IdMedico, IdEspecialidad,
+             Fecha, Hora, Observaciones)
+            VALUES
+            (@IdPaciente, @IdMedico, @IdEspecialidad,
+             @Fecha, @Hora, @Observaciones)");
+
+                datos.setearParametro("@IdPaciente", nuevo.Paciente.Id);
+                datos.setearParametro("@IdMedico", nuevo.Medico.Id);
+                datos.setearParametro("@IdEspecialidad", nuevo.Especialidad.Id);
+                datos.setearParametro("@Fecha", nuevo.Fecha.Date);
+                datos.setearParametro("@Hora", nuevo.Hora);
+                datos.setearParametro("@Observaciones", nuevo.Observaciones.Trim());
+
+                datos.ejecutarAccion();
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
     }
 }

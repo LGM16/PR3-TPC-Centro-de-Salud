@@ -13,6 +13,8 @@ namespace Web
             if (!IsPostBack)
             {
                 cargarGrilla();
+                cargarPacientes();
+                cargarEspecialidades();
                 cargarMedicos();
             }
         }
@@ -35,7 +37,7 @@ namespace Web
 
         private void cargarHorariosDisponibles()
         {
-            
+
             ddlHorario.Items.Clear();
 
             // Obtener el médico seleccionado
@@ -65,22 +67,116 @@ namespace Web
 
         private void cargarMedicos()
         {
-            MedicoNegocio negocio = new MedicoNegocio();
+            ddlMedico.Items.Clear();
+            ddlHorario.Items.Clear();
 
-            try
+            if (int.TryParse(ddlEspecialidad.SelectedValue,
+                out int idEspecialidad) && idEspecialidad > 0)
             {
-                ddlMedico.DataSource = negocio.listar();
+                MedicoNegocio negocio = new MedicoNegocio();
+
+                ddlMedico.DataSource = negocio.listar()
+                    .FindAll(m => m.Activo &&
+                        m.Especialidades.Exists(e => e.Id == idEspecialidad));
+
                 ddlMedico.DataTextField = "NombreCompleto";
                 ddlMedico.DataValueField = "Id";
                 ddlMedico.DataBind();
-                ddlMedico.Items.Insert(0, new System.Web.UI.WebControls.ListItem("-- Elegir médico --", "0"));
+            }
+
+            ddlMedico.Items.Insert(0,
+                new ListItem("-- Elegir médico --", "0"));
+        }
+
+        private void cargarPacientes()
+        {
+            PacienteNegocio negocio = new PacienteNegocio();
+
+            ddlPaciente.DataSource = negocio.listar()
+                    .FindAll(p => p.Activo); 
+            ddlPaciente.DataTextField = "NombreCompleto";
+            ddlPaciente.DataValueField = "Id";
+            ddlPaciente.DataBind();
+            ddlPaciente.Items.Insert(0,
+                new ListItem("-- Elegir paciente --", "0"));
+        }
+
+        private void cargarEspecialidades()
+        {
+            EspecialidadNegocio negocio = new EspecialidadNegocio();
+            ddlEspecialidad.DataSource = negocio.listar()
+                    .FindAll(e => e.Activo);
+            ddlEspecialidad.DataTextField = "Descripcion";
+            ddlEspecialidad.DataValueField = "Id";
+            ddlEspecialidad.DataBind();
+            ddlEspecialidad.Items.Insert(0,
+                new ListItem("-- Elegir especialidad --", "0"));
+        }
+
+        protected void ddlEspecialidad_SelectedIndexChanged(
+            object sender, EventArgs e)
+        {
+            cargarMedicos();
+        }
+
+
+        protected void btnAceptar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                lblMensaje.Visible = false;
+
+                if (!int.TryParse(ddlPaciente.SelectedValue, out int idPaciente) ||
+                    idPaciente <= 0 ||
+                    !int.TryParse(ddlEspecialidad.SelectedValue, out int idEspecialidad) ||
+                    idEspecialidad <= 0 ||
+                    !int.TryParse(ddlMedico.SelectedValue, out int idMedico) ||
+                    idMedico <= 0 ||
+                    !DateTime.TryParse(txtFecha.Text, out DateTime fecha) ||
+                    !TimeSpan.TryParse(ddlHorario.SelectedValue, out TimeSpan hora))
+                {
+                    throw new ArgumentException("Completá todos los campos.");
+                }
+
+                Turno nuevo = new Turno();
+
+                nuevo.Paciente = new Paciente();
+                nuevo.Paciente.Id = idPaciente;
+
+                nuevo.Medico = new Medico();
+                nuevo.Medico.Id = idMedico;
+
+                nuevo.Especialidad = new Especialidad();
+                nuevo.Especialidad.Id = idEspecialidad;
+
+                nuevo.Fecha = fecha;
+                nuevo.Hora = hora;
+                nuevo.Observaciones = txtObservaciones.Text;
+
+                TurnoNegocio negocio = new TurnoNegocio();
+                negocio.agregar(nuevo);
+
+                cargarGrilla();
+                cargarHorariosDisponibles();
+
+                txtObservaciones.Text = "";
+
+                lblMensaje.Text = "Turno registrado correctamente.";
+                lblMensaje.CssClass = "alert alert-success d-block";
+                lblMensaje.Visible = true;
+            }
+            catch (ArgumentException ex)
+            {
+                lblMensaje.Text = ex.Message;
+                lblMensaje.CssClass = "alert alert-danger d-block";
+                lblMensaje.Visible = true;
             }
             catch (Exception)
             {
-                lblMensaje.Text = "No se pudo leer la lista de médicos.";
+                lblMensaje.Text = "No se pudo registrar el turno.";
+                lblMensaje.CssClass = "alert alert-danger d-block";
                 lblMensaje.Visible = true;
             }
         }
-
     }
 }
