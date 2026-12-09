@@ -1,6 +1,8 @@
 using Dominio.Entidades;
+using Dominio.Enums;
 using Negocio;
 using System;
+using System.Globalization;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -39,12 +41,18 @@ namespace Web
 
         protected void gvTurnos_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName != "CancelarTurno" ||
+            if ((e.CommandName != "CancelarTurno" && e.CommandName != "ReprogramarTurno") ||
                 !(e.CommandSource is Control control) ||
                 !(control.NamingContainer is GridViewRow fila))
                 return;
 
             int id = (int)gvTurnos.DataKeys[fila.RowIndex]["Id"];
+            if (e.CommandName == "ReprogramarTurno")
+            {
+                abrirReprogramacion(id);
+                return;
+            }
+
             TurnoNegocio negocio = new TurnoNegocio();
             lblMensaje.Visible = true;
             lblMensaje.CssClass = "alert alert-danger d-block";
@@ -64,6 +72,9 @@ namespace Web
                 return;
             }
 
+            if (ViewState["IdTurnoReprogramar"] is int idEnEdicion && idEnEdicion == id)
+                cerrarReprogramacion();
+
             lblMensaje.Text = "Turno cancelado. El horario quedó liberado.";
             lblMensaje.CssClass = "alert alert-success d-block";
             cargarGrilla();
@@ -71,6 +82,8 @@ namespace Web
             try
             {
                 cargarHorariosDisponibles();
+                if (pnlReprogramar.Visible)
+                    cargarHorariosReprogramacion();
             }
             catch (Exception)
             {
@@ -79,27 +92,149 @@ namespace Web
             }
         }
 
+        private void abrirReprogramacion(int id)
+        {
+            try
+            {
+                Turno turno = new TurnoNegocio().obtenerPorId(id);
+                if (turno == null || (turno.Estado != EstadoTurno.Nuevo && turno.Estado != EstadoTurno.Reprogramado))
+                    throw new ArgumentException("El turno no existe o su estado actual no permite reprogramarlo.");
+
+                ViewState["IdTurnoReprogramar"] = turno.Id;
+                ViewState["MedicoTurnoOriginal"] = turno.Medico.Id;
+                ViewState["FechaTurnoOriginal"] = turno.Fecha;
+                ViewState["HoraTurnoOriginal"] = turno.Hora;
+                ViewState["EstadoTurnoOriginal"] = (int)turno.Estado;
+                lblTituloReprogramar.Text = "Reprogramar turno " + turno.Id;
+                txtNuevaFecha.Text = turno.Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                pnlAlta.Visible = false;
+                pnlReprogramar.Visible = true;
+                lblMensaje.Visible = false;
+                cargarHorariosReprogramacion();
+            }
+            catch (ArgumentException ex)
+            {
+                mostrarMensajeReprogramacion(ex.Message, "danger");
+            }
+            catch (Exception)
+            {
+                mostrarMensajeReprogramacion("No se pudieron cargar los datos u horarios del turno.", "danger");
+            }
+        }
+
+        private void cerrarReprogramacion()
+        {
+            ViewState.Remove("IdTurnoReprogramar");
+            ViewState.Remove("MedicoTurnoOriginal");
+            ViewState.Remove("FechaTurnoOriginal");
+            ViewState.Remove("HoraTurnoOriginal");
+            ViewState.Remove("EstadoTurnoOriginal");
+            pnlReprogramar.Visible = false;
+            pnlAlta.Visible = true;
+        }
+
+        private void mostrarMensajeReprogramacion(string mensaje, string tipo)
+        {
+            lblMensaje.Text = mensaje;
+            lblMensaje.CssClass = "alert alert-" + tipo + " d-block";
+            lblMensaje.Visible = true;
+        }
+
+        private void cargarHorariosReprogramacion()
+        {
+            ddlNuevoHorario.Items.Clear();
+            if (!(ViewState["MedicoTurnoOriginal"] is int idMedico) ||
+                !DateTime.TryParseExact(txtNuevaFecha.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTime fecha))
+                return;
+
+            cargarHorariosDisponibles(ddlNuevoHorario, idMedico, fecha);
+            ddlNuevoHorario.Items.Insert(0, new ListItem("-- Elegir horario --", ""));
+        }
+
+        protected void txtNuevaFecha_TextChanged(object sender, EventArgs e)
+        {
+            lblMensaje.Visible = false;
+            try
+            {
+                cargarHorariosReprogramacion();
+            }
+            catch (Exception)
+            {
+                mostrarMensajeReprogramacion("No se pudieron actualizar los horarios disponibles.", "danger");
+            }
+        }
+
+        protected void btnSalirReprogramacion_Click(object sender, EventArgs e)
+        {
+            cerrarReprogramacion();
+            lblMensaje.Visible = false;
+            try
+            {
+                cargarHorariosDisponibles();
+            }
+            catch (Exception)
+            {
+                mostrarMensajeReprogramacion("No se pudieron actualizar los horarios disponibles.", "warning");
+            }
+        }
+
+        protected void btnConfirmarReprogramacion_Click(object sender, EventArgs e)
+        {
+            if (!(ViewState["IdTurnoReprogramar"] is int id))
+                return;
+
+            try
+            {
+                if (!DateTime.TryParseExact(txtNuevaFecha.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out DateTime fecha) ||
+                    !TimeSpan.TryParse(ddlNuevoHorario.SelectedValue, CultureInfo.InvariantCulture, out TimeSpan hora))
+                    throw new ArgumentException("Elegí una fecha y un horario disponibles.");
+
+                TurnoNegocio negocio = new TurnoNegocio();
+                negocio.reprogramar(id, fecha, hora, (DateTime)ViewState["FechaTurnoOriginal"],
+                    (TimeSpan)ViewState["HoraTurnoOriginal"], (EstadoTurno)(int)ViewState["EstadoTurnoOriginal"]);
+            }
+            catch (ArgumentException ex)
+            {
+                mostrarMensajeReprogramacion(ex.Message, "danger");
+                return;
+            }
+            catch (Exception)
+            {
+                mostrarMensajeReprogramacion("No se pudo reprogramar el turno.", "danger");
+                return;
+            }
+
+            cerrarReprogramacion();
+            mostrarMensajeReprogramacion("Turno reprogramado. El horario anterior quedó libre.", "success");
+            cargarGrilla();
+            try
+            {
+                cargarHorariosDisponibles();
+            }
+            catch (Exception)
+            {
+                mostrarMensajeReprogramacion("El turno se reprogramó, pero no se pudieron actualizar los horarios.", "warning");
+            }
+        }
+
         private void cargarHorariosDisponibles()
         {
-
             ddlHorario.Items.Clear();
-
-            // Obtener el médico seleccionado
-            if (!int.TryParse(ddlMedico.SelectedValue, out int medicoSeleccionado) || medicoSeleccionado <= 0)
+            if (!int.TryParse(ddlMedico.SelectedValue, out int medicoSeleccionado) || medicoSeleccionado <= 0 ||
+                !DateTime.TryParse(txtFecha.Text, out DateTime fecha))
                 return;
 
-            // Obtener la fecha seleccionada
-            if (!DateTime.TryParse(txtFecha.Text, out DateTime fecha))
-                return;
-
-            // Consultar los horarios disponibles
-            TurnoNegocio turnoNegocio = new TurnoNegocio();
-
-            // Cargar los horarios en el desplegable
-            ddlHorario.DataSource = turnoNegocio.horariosDisponibles(medicoSeleccionado, fecha);
-            ddlHorario.DataBind();
-
+            cargarHorariosDisponibles(ddlHorario, medicoSeleccionado, fecha);
         }
+
+        private void cargarHorariosDisponibles(DropDownList control, int idMedico, DateTime fecha)
+        {
+            control.DataSource = new TurnoNegocio().horariosDisponibles(idMedico, fecha);
+            control.DataBind();
+        }
+
         protected void ddlMedico_SelectedIndexChanged(object sender, EventArgs e)
         {
             cargarHorariosDisponibles();
@@ -166,6 +301,9 @@ namespace Web
 
         protected void btnAceptar_Click(object sender, EventArgs e)
         {
+            if (ViewState["IdTurnoReprogramar"] != null)
+                return;
+
             try
             {
                 lblMensaje.Visible = false;

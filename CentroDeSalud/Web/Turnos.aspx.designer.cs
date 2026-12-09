@@ -103,5 +103,13 @@ namespace Web
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.GridView gvTurnos;
+
+        protected global::System.Web.UI.WebControls.Panel pnlAlta;
+        protected global::System.Web.UI.WebControls.Panel pnlReprogramar;
+        protected global::System.Web.UI.WebControls.Label lblTituloReprogramar;
+        protected global::System.Web.UI.WebControls.TextBox txtNuevaFecha;
+        protected global::System.Web.UI.WebControls.DropDownList ddlNuevoHorario;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarReprogramacion;
+        protected global::System.Web.UI.WebControls.Button btnSalirReprogramacion;
     }
 }
