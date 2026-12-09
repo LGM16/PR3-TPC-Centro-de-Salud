@@ -69,7 +69,7 @@ namespace Negocio
         {
             validarUsuario(usuario);
             validarClave(usuario.Pass);
-            string claveGuardada = usuario.Pass;
+            string claveGuardada = SeguridadClave.GenerarHash(usuario.Pass);
 
             AccesoDatos datos = new AccesoDatos();
             try
@@ -102,7 +102,7 @@ namespace Negocio
             if (usuario.Pass != null)
             {
                 validarClave(usuario.Pass);
-                claveGuardada = usuario.Pass;
+                claveGuardada = SeguridadClave.GenerarHash(usuario.Pass);
             }
 
             AccesoDatos datos = new AccesoDatos();
@@ -168,6 +168,8 @@ namespace Negocio
             if (nombreUsuario.Length == 0 || nombreUsuario.Length > 50)
                 return null;
 
+            Usuario usuario;
+            string hashGuardado;
             AccesoDatos datos = new AccesoDatos();
             try
             {
@@ -180,14 +182,17 @@ namespace Negocio
                 datos.ejecutarLectura();
                 if (!datos.Lector.Read())
                     return null;
-                if (!string.Equals(clave, (string)datos.Lector["Pass"], StringComparison.Ordinal))
-                    return null;
-                return leerUsuario(datos.Lector);
+                hashGuardado = (string)datos.Lector["Pass"];
+                usuario = leerUsuario(datos.Lector);
             }
             finally
             {
                 datos.cerrarConexion();
             }
+
+            if (!SeguridadClave.VerificarClave(clave, hashGuardado))
+                return null;
+            return usuario;
         }
 
         public bool esAdministradorActivo(int id)

@@ -120,7 +120,7 @@ namespace Web
             Usuario usuario = new Usuario();
             usuario.Id = IdEnEdicion;
             usuario.NombreUsuario = txtNombre.Text;
-            if (IdEnEdicion == 0 || chkCambiarClave.Checked)
+            if (IdEnEdicion == 0 || chkCambiarClave.Checked || txtClave.Text.Length > 0)
                 usuario.Pass = txtClave.Text;
             usuario.Perfil = new Perfil();
             usuario.Perfil.Id = idPerfil;
