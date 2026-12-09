@@ -10,9 +10,10 @@
                 </div>
                 <div class="mb-3">
                     <asp:Label runat="server" AssociatedControlID="txtPass" CssClass="form-label">Contraseña</asp:Label>
-                    <asp:TextBox ID="txtPass" runat="server" CssClass="form-control" TextMode="Password" MaxLength="50"></asp:TextBox>
+                    <asp:TextBox ID="txtPass" runat="server" CssClass="form-control" TextMode="Password" MaxLength="100"></asp:TextBox>
                 </div>
-                <asp:Button ID="btnIngresar" runat="server" Text="Ingresar" CssClass="btn btn-primary" />
+                <asp:Button ID="btnIngresar" runat="server" Text="Ingresar" CssClass="btn btn-primary" OnClick="btnIngresar_Click" />
+                <asp:Label ID="lblError" runat="server" CssClass="text-danger d-block mt-2" role="alert" Visible="false" />
             </div>
         </div>
     </main>

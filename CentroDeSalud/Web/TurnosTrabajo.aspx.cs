@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Web.UI;
 using System.Web.UI.WebControls;
 using Dominio.Entidades;
 using Negocio;
 
 namespace Web
 {
-    public partial class TurnosTrabajo : Page
+    public partial class TurnosTrabajo : PaginaAutenticada
     {
         private TurnoTrabajoNegocio negocio = new TurnoTrabajoNegocio();
 

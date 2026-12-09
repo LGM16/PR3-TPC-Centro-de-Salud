@@ -47,13 +47,19 @@
                 </button>
                 <div class="collapse navbar-collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/">Inicio</a></li>
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/Pacientes">Pacientes</a></li>
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/Medicos">Médicos</a></li>
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/Especialidades">Especialidades</a></li>
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/TurnosTrabajo">Turnos de trabajo</a></li>
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/Turnos">Turnos</a></li>
-                        <li class="nav-item"><a class="nav-link" runat="server" href="~/Login">Login</a></li>
+                        <asp:PlaceHolder ID="navegacionAutenticada" runat="server">
+                            <li class="nav-item"><a class="nav-link" runat="server" href="~/">Inicio</a></li>
+                            <li class="nav-item"><a class="nav-link" runat="server" href="~/Pacientes">Pacientes</a></li>
+                            <li class="nav-item"><a class="nav-link" runat="server" href="~/Medicos">Médicos</a></li>
+                            <li class="nav-item"><a class="nav-link" runat="server" href="~/Especialidades">Especialidades</a></li>
+                            <li class="nav-item"><a class="nav-link" runat="server" href="~/TurnosTrabajo">Turnos de trabajo</a></li>
+                            <li class="nav-item"><a class="nav-link" runat="server" href="~/Turnos">Turnos</a></li>
+                            <li class="nav-item">
+                                <asp:Button ID="btnCerrarSesion" runat="server" Text="Cerrar sesión"
+                                    CssClass="btn btn-link nav-link" CausesValidation="false" OnClick="btnCerrarSesion_Click" />
+                            </li>
+                        </asp:PlaceHolder>
+                        <li id="enlaceLogin" runat="server" class="nav-item"><a class="nav-link" runat="server" href="~/Login">Iniciar sesión</a></li>
                     </ul>
                 </div>
             </div>
