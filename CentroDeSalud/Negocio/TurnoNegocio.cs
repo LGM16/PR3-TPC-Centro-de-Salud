@@ -8,6 +8,16 @@ namespace Negocio
 {
     public class TurnoNegocio
     {
+        private const string ConsultaTurnos =
+            @"SELECT T.Id, T.Fecha, T.Hora, T.Observaciones, T.Diagnostico, T.IdEstado, T.FechaAlta,
+                             P.Id AS IdPaciente, P.Nombre AS NombrePaciente, P.Apellido AS ApellidoPaciente,
+                             M.Id AS IdMedico, M.Nombre AS NombreMedico, M.Apellido AS ApellidoMedico,
+                             E.Id AS IdEspecialidad, E.Descripcion AS Especialidad
+                      FROM TURNOS T
+                      INNER JOIN PACIENTES P ON T.IdPaciente = P.Id
+                      INNER JOIN MEDICOS M ON T.IdMedico = M.Id
+                      INNER JOIN ESPECIALIDADES E ON T.IdEspecialidad = E.Id";
+
         public List<Turno> listar()
         {
             List<Turno> lista = new List<Turno>();
@@ -16,44 +26,11 @@ namespace Negocio
             try
             {
                 datos.setearConsulta(
-                    @"SELECT T.Id, T.Fecha, T.Hora, T.Observaciones, T.Diagnostico, T.IdEstado, T.FechaAlta,
-                             P.Id AS IdPaciente, P.Nombre AS NombrePaciente, P.Apellido AS ApellidoPaciente,
-                             M.Id AS IdMedico, M.Nombre AS NombreMedico, M.Apellido AS ApellidoMedico,
-                             E.Id AS IdEspecialidad, E.Descripcion AS Especialidad
-                      FROM TURNOS T
-                      INNER JOIN PACIENTES P ON T.IdPaciente = P.Id
-                      INNER JOIN MEDICOS M ON T.IdMedico = M.Id
-                      INNER JOIN ESPECIALIDADES E ON T.IdEspecialidad = E.Id
-                      ORDER BY T.Fecha, T.Hora, T.Id");
+                    ConsultaTurnos + " ORDER BY T.Fecha, T.Hora, T.Id");
                 datos.ejecutarLectura();
 
                 while (datos.Lector.Read())
-                {
-                    Turno aux = new Turno();
-                    aux.Id = (int)datos.Lector["Id"];
-                    aux.Fecha = (DateTime)datos.Lector["Fecha"];
-                    aux.Hora = (TimeSpan)datos.Lector["Hora"];
-                    aux.Observaciones = (string)datos.Lector["Observaciones"];
-                    aux.Diagnostico = datos.Lector["Diagnostico"] as string;
-                    aux.Estado = (EstadoTurno)(int)datos.Lector["IdEstado"];
-                    aux.FechaAlta = (DateTime)datos.Lector["FechaAlta"];
-
-                    aux.Paciente = new Paciente();
-                    aux.Paciente.Id = (int)datos.Lector["IdPaciente"];
-                    aux.Paciente.Nombre = (string)datos.Lector["NombrePaciente"];
-                    aux.Paciente.Apellido = (string)datos.Lector["ApellidoPaciente"];
-
-                    aux.Medico = new Medico();
-                    aux.Medico.Id = (int)datos.Lector["IdMedico"];
-                    aux.Medico.Nombre = (string)datos.Lector["NombreMedico"];
-                    aux.Medico.Apellido = (string)datos.Lector["ApellidoMedico"];
-
-                    aux.Especialidad = new Especialidad();
-                    aux.Especialidad.Id = (int)datos.Lector["IdEspecialidad"];
-                    aux.Especialidad.Descripcion = (string)datos.Lector["Especialidad"];
-
-                    lista.Add(aux);
-                }
+                    lista.Add(mapearTurno(datos.Lector));
 
                 return lista;
             }
@@ -61,6 +38,50 @@ namespace Negocio
             {
                 datos.cerrarConexion();
             }
+        }
+
+        public Turno obtenerPorId(int id)
+        {
+            AccesoDatos datos = new AccesoDatos();
+            try
+            {
+                datos.setearConsulta(ConsultaTurnos + " WHERE T.Id = @id");
+                datos.setearParametro("@id", id);
+                datos.ejecutarLectura();
+
+                return datos.Lector.Read() ? mapearTurno(datos.Lector) : null;
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
+
+        private Turno mapearTurno(SqlDataReader lector)
+        {
+            Turno aux = new Turno();
+            aux.Id = (int)lector["Id"];
+            aux.Fecha = (DateTime)lector["Fecha"];
+            aux.Hora = (TimeSpan)lector["Hora"];
+            aux.Observaciones = (string)lector["Observaciones"];
+            aux.Diagnostico = lector["Diagnostico"] as string;
+            aux.Estado = (EstadoTurno)(int)lector["IdEstado"];
+            aux.FechaAlta = (DateTime)lector["FechaAlta"];
+
+            aux.Paciente = new Paciente();
+            aux.Paciente.Id = (int)lector["IdPaciente"];
+            aux.Paciente.Nombre = (string)lector["NombrePaciente"];
+            aux.Paciente.Apellido = (string)lector["ApellidoPaciente"];
+
+            aux.Medico = new Medico();
+            aux.Medico.Id = (int)lector["IdMedico"];
+            aux.Medico.Nombre = (string)lector["NombreMedico"];
+            aux.Medico.Apellido = (string)lector["ApellidoMedico"];
+
+            aux.Especialidad = new Especialidad();
+            aux.Especialidad.Id = (int)lector["IdEspecialidad"];
+            aux.Especialidad.Descripcion = (string)lector["Especialidad"];
+            return aux;
         }
 
         public List<TimeSpan> horariosDisponibles(int idMedico, DateTime fecha)
@@ -111,7 +132,7 @@ namespace Negocio
             }
         }
 
-        private List<TimeSpan> obtenerHorariosOcupados(int id, DateTime fecha, bool porMedico)
+        private List<TimeSpan> obtenerHorariosOcupados(int id, DateTime fecha, bool porMedico, int? idExcluido = null)
         {
             List<TimeSpan> horarios = new List<TimeSpan>();
             AccesoDatos datos = new AccesoDatos();
@@ -126,7 +147,10 @@ namespace Negocio
 
                 datos.setearConsulta(
                     @"SELECT Hora FROM TURNOS
-                      WHERE Fecha = @fecha AND IdEstado <> @cancelado AND " + filtro);
+                      WHERE Fecha = @fecha AND IdEstado <> @cancelado AND " + filtro +
+                    (idExcluido.HasValue ? " AND Id <> @idExcluido" : ""));
+                if (idExcluido.HasValue)
+                    datos.setearParametro("@idExcluido", idExcluido.Value);
                 datos.setearParametro("@id", id);
                 datos.setearParametro("@fecha", fecha.Date);
                 datos.setearParametro("@cancelado", (int)EstadoTurno.Cancelado);
@@ -187,11 +211,7 @@ namespace Negocio
             if (turno.Especialidad == null || turno.Especialidad.Id <= 0)
                 throw new ArgumentException("Seleccioná una especialidad válida.");
 
-            TimeSpan hora = turno.Hora;
-            if (hora < TimeSpan.Zero || hora >= TimeSpan.FromHours(24) || hora != TimeSpan.FromHours(hora.Hours))
-                throw new ArgumentException("El turno debe empezar en una hora entera.");
-            if (turno.Fecha.Date.Add(hora) <= DateTime.Now)
-                throw new ArgumentException("Elegí una fecha y hora futuras para el turno.");
+            validarFechaYHora(turno.Fecha, turno.Hora);
 
             if (string.IsNullOrWhiteSpace(turno.Observaciones))
                 throw new ArgumentException("Ingresá el motivo de la consulta.");
@@ -201,19 +221,78 @@ namespace Negocio
                 throw new ArgumentException("El motivo de la consulta admite hasta 500 caracteres.");
 
             validarPacienteYEspecialidad(turno);
+            validarDisponibilidad(turno, turno.Fecha, turno.Hora);
+            return motivo;
+        }
 
+        private void validarFechaYHora(DateTime fecha, TimeSpan hora)
+        {
+            if (hora < TimeSpan.Zero || hora >= TimeSpan.FromHours(24) || hora != TimeSpan.FromHours(hora.Hours))
+                throw new ArgumentException("El turno debe empezar en una hora entera.");
+            if (fecha.Date.Add(hora) <= DateTime.Now)
+                throw new ArgumentException("Elegí una fecha y hora futuras para el turno.");
+        }
+
+        private void validarDisponibilidad(Turno turno, DateTime fecha, TimeSpan hora, int? idExcluido = null)
+        {
             List<TimeSpan> horarios = obtenerHorariosDeJornada(turno.Medico.Id);
             if (horarios.Count == 0)
                 throw new ArgumentException("El médico debe estar activo y tener un turno de trabajo activo.");
             if (!horarios.Contains(hora))
                 throw new ArgumentException("El turno debe quedar dentro del horario de trabajo del médico.");
 
-            if (obtenerHorariosOcupados(turno.Medico.Id, turno.Fecha, porMedico: true).Contains(hora))
+            if (obtenerHorariosOcupados(turno.Medico.Id, fecha, porMedico: true, idExcluido: idExcluido).Contains(hora))
                 throw new ArgumentException("El médico ya tiene un turno en ese horario.");
-            if (obtenerHorariosOcupados(turno.Paciente.Id, turno.Fecha, porMedico: false).Contains(hora))
+            if (obtenerHorariosOcupados(turno.Paciente.Id, fecha, porMedico: false, idExcluido: idExcluido).Contains(hora))
                 throw new ArgumentException("El paciente ya tiene un turno en ese horario.");
+        }
 
-            return motivo;
+        public void reprogramar(int id, DateTime fecha, TimeSpan hora, DateTime fechaOriginal,
+            TimeSpan horaOriginal, EstadoTurno estadoOriginal)
+        {
+            validarFechaYHora(fecha, hora);
+
+            Turno turno = obtenerPorId(id);
+            if (turno == null || (turno.Estado != EstadoTurno.Nuevo && turno.Estado != EstadoTurno.Reprogramado))
+                throw new ArgumentException("El turno no existe o su estado actual no permite reprogramarlo.");
+
+            const string mensajeCambio = "El turno cambió mientras lo editabas. Volvé a abrirlo para reprogramarlo.";
+            if (turno.Fecha.Date != fechaOriginal.Date || turno.Hora != horaOriginal || turno.Estado != estadoOriginal)
+                throw new ArgumentException(mensajeCambio);
+
+            if (turno.Fecha.Date == fecha.Date && turno.Hora == hora)
+                throw new ArgumentException("Elegí una fecha u hora distinta a la del turno actual.");
+
+            validarPacienteYEspecialidad(turno);
+            validarDisponibilidad(turno, fecha, hora, idExcluido: id);
+
+            AccesoDatos datos = new AccesoDatos();
+            try
+            {
+                datos.setearConsulta(
+                    @"UPDATE TURNOS
+                      SET Fecha = @fecha, Hora = @hora, IdEstado = @reprogramado
+                      WHERE Id = @id AND IdEstado = @estadoOriginal
+                        AND Fecha = @fechaOriginal AND Hora = @horaOriginal");
+                datos.setearParametro("@id", id);
+                datos.setearParametro("@fecha", fecha.Date);
+                datos.setearParametro("@hora", hora);
+                datos.setearParametro("@reprogramado", (int)EstadoTurno.Reprogramado);
+                datos.setearParametro("@estadoOriginal", (int)estadoOriginal);
+                datos.setearParametro("@fechaOriginal", fechaOriginal.Date);
+                datos.setearParametro("@horaOriginal", horaOriginal);
+
+                if (datos.ejecutarAccion() == 0)
+                    throw new ArgumentException(mensajeCambio);
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            {
+                throw new ArgumentException("El médico o el paciente ya tiene un turno en ese horario. Elegí otro.", ex);
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
         }
 
         public void cancelar(int id)
