@@ -15,15 +15,20 @@ namespace Web
 
         private int IdEnEdicion
         {
-            get { return (int?)ViewState[nameof(IdEnEdicion)] ?? 0; }
-            set { ViewState[nameof(IdEnEdicion)] = value; }
+            get
+            {
+                if (ViewState["IdEnEdicion"] == null)
+                    return 0;
+                return (int)ViewState["IdEnEdicion"];
+            }
+            set { ViewState["IdEnEdicion"] = value; }
         }
 
         protected override void OnPreInit(EventArgs e)
         {
             base.OnPreInit(e);
-            var usuario = (Usuario)Session["Usuario"];
-            if (usuario.Perfil?.Id != UsuarioNegocio.PerfilAdministrador ||
+            Usuario usuario = (Usuario)Session["Usuario"];
+            if (usuario == null || usuario.Perfil == null || usuario.Perfil.Id != UsuarioNegocio.PerfilAdministrador ||
                 !negocio.esAdministradorActivo(usuario.Id))
                 throw new HttpException(403, "Esta página requiere un administrador activo.");
 
@@ -38,8 +43,8 @@ namespace Web
             try
             {
                 ddlPerfil.DataSource = negocio.listarPerfiles();
-                ddlPerfil.DataTextField = nameof(Perfil.Descripcion);
-                ddlPerfil.DataValueField = nameof(Perfil.Id);
+                ddlPerfil.DataTextField = "Descripcion";
+                ddlPerfil.DataValueField = "Id";
                 ddlPerfil.DataBind();
                 ddlPerfil.Items.Insert(0, new ListItem("Seleccioná un perfil", string.Empty));
 
@@ -67,31 +72,33 @@ namespace Web
             lblMensaje.Visible = false;
             try
             {
-                switch (e.CommandName)
+                if (e.CommandName == "Editar")
                 {
-                    case "Editar":
-                        Usuario usuario = negocio.listar().Find(item => item.Id == id);
-                        if (usuario == null)
-                            throw new ArgumentException("El usuario seleccionado no existe.");
+                    Usuario usuario = negocio.listar().Find(item => item.Id == id);
+                    if (usuario == null)
+                        throw new ArgumentException("El usuario seleccionado no existe.");
 
-                        IdEnEdicion = usuario.Id;
-                        txtNombre.Text = usuario.NombreUsuario;
-                        txtClave.Text = string.Empty;
-                        ddlPerfil.SelectedValue = usuario.Perfil.Id.ToString();
-                        string idMedico = usuario.Medico?.Id.ToString();
-                        ddlMedico.SelectedValue = ddlMedico.Items.FindByValue(idMedico ?? string.Empty)?.Value ?? string.Empty;
-                        litFormulario.Text = "Editar usuario";
-                        chkCambiarClave.Checked = false;
-                        chkCambiarClave.Visible = true;
-                        lblAyudaClave.Text = "Marcá Cambiar contraseña para reemplazar la actual.";
-                        btnCancelar.Visible = true;
-                        break;
-
-                    case "Alta":
-                    case "Baja":
-                        negocio.cambiarEstado(id, e.CommandName == "Alta", Administrador.Id);
-                        cargarGrilla();
-                        break;
+                    IdEnEdicion = usuario.Id;
+                    txtNombre.Text = usuario.NombreUsuario;
+                    txtClave.Text = string.Empty;
+                    ddlPerfil.SelectedValue = usuario.Perfil.Id.ToString();
+                    ddlMedico.SelectedValue = string.Empty;
+                    if (usuario.Medico != null)
+                    {
+                        ListItem itemMedico = ddlMedico.Items.FindByValue(usuario.Medico.Id.ToString());
+                        if (itemMedico != null)
+                            ddlMedico.SelectedValue = itemMedico.Value;
+                    }
+                    litFormulario.Text = "Editar usuario";
+                    chkCambiarClave.Checked = false;
+                    chkCambiarClave.Visible = true;
+                    lblAyudaClave.Text = "Marcá Cambiar contraseña para reemplazar la actual.";
+                    btnCancelar.Visible = true;
+                }
+                else if (e.CommandName == "Alta" || e.CommandName == "Baja")
+                {
+                    negocio.cambiarEstado(id, e.CommandName == "Alta", Administrador.Id);
+                    cargarGrilla();
                 }
             }
             catch (ArgumentException ex)
@@ -110,14 +117,18 @@ namespace Web
             int.TryParse(ddlPerfil.SelectedValue, out int idPerfil);
             int.TryParse(ddlMedico.SelectedValue, out int idMedico);
 
-            var usuario = new Usuario
+            Usuario usuario = new Usuario();
+            usuario.Id = IdEnEdicion;
+            usuario.NombreUsuario = txtNombre.Text;
+            if (IdEnEdicion == 0 || chkCambiarClave.Checked)
+                usuario.Pass = txtClave.Text;
+            usuario.Perfil = new Perfil();
+            usuario.Perfil.Id = idPerfil;
+            if (idMedico > 0)
             {
-                Id = IdEnEdicion,
-                NombreUsuario = txtNombre.Text,
-                Pass = IdEnEdicion == 0 || chkCambiarClave.Checked ? txtClave.Text : null,
-                Perfil = new Perfil { Id = idPerfil },
-                Medico = idMedico > 0 ? new Medico { Id = idMedico } : null
-            };
+                usuario.Medico = new Medico();
+                usuario.Medico.Id = idMedico;
+            }
 
             try
             {
@@ -155,7 +166,9 @@ namespace Web
 
         protected string nombreMedico(Medico medico)
         {
-            return medico == null ? string.Empty : medico.Apellido + ", " + medico.Nombre;
+            if (medico == null)
+                return string.Empty;
+            return medico.Apellido + ", " + medico.Nombre;
         }
 
         private void cargarGrilla()
