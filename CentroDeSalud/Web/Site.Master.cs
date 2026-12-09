@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Web.UI;
 using Dominio.Entidades;
+using Negocio;
 
 namespace Web
 {
@@ -8,9 +9,13 @@ namespace Web
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            bool autenticado = Session["Usuario"] is Usuario;
+            Usuario usuario = Session["Usuario"] as Usuario;
+            bool autenticado = usuario != null;
             navegacionAutenticada.Visible = autenticado;
             enlaceLogin.Visible = !autenticado;
+            enlaceUsuarios.Visible = autenticado && usuario.Perfil != null &&
+                usuario.Perfil.Id == UsuarioNegocio.PerfilAdministrador &&
+                new UsuarioNegocio().esAdministradorActivo(usuario.Id);
         }
 
         protected void btnCerrarSesion_Click(object sender, EventArgs e)

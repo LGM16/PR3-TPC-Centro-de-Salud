@@ -136,10 +136,8 @@ namespace Negocio
 
             if (string.IsNullOrEmpty(nombre) || nombre.Length > 50)
                 throw new ArgumentException("Ingresá un nombre de usuario de hasta 50 caracteres.");
-            if (esAlta && string.IsNullOrWhiteSpace(clave))
-                throw new ArgumentException("Ingresá una clave para la cuenta nueva.");
-            if (clave?.Length > 100)
-                throw new ArgumentException("La clave puede tener hasta 100 caracteres.");
+            if (esAlta || clave != null)
+                validarClave(clave);
             if (!esAlta && usuario.Id <= 0)
                 throw new ArgumentException("El usuario seleccionado no existe.");
 
@@ -172,6 +170,14 @@ namespace Negocio
                     datos.setearParametro("@perfil", idPerfil);
                     datos.setearParametro("@medico", (object)idMedico ?? DBNull.Value);
                 });
+        }
+
+        private static void validarClave(string clave)
+        {
+            if (string.IsNullOrWhiteSpace(clave))
+                throw new ArgumentException("Ingresá una contraseña que no esté vacía ni tenga solo espacios.");
+            if (clave.Length > 100)
+                throw new ArgumentException("La contraseña puede tener hasta 100 caracteres.");
         }
 
         private void ejecutarCambio(int idAdministrador, string operacion, Action<AccesoDatos> parametros)

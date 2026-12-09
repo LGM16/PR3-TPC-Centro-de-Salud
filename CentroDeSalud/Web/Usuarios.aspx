@@ -14,10 +14,13 @@
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <asp:Label runat="server" AssociatedControlID="txtClave" Text="Clave" CssClass="form-label" />
-                    <asp:TextBox ID="txtClave" runat="server" TextMode="Password" CssClass="form-control"
+                    <div>
+                        <asp:CheckBox ID="chkCambiarClave" runat="server" Text="Cambiar contraseña" Visible="false" />
+                    </div>
+                    <asp:TextBox ID="txtClave" runat="server" TextMode="Password" ValidateRequestMode="Disabled" CssClass="form-control"
                         MaxLength="100" autocomplete="new-password" />
                     <asp:Label ID="lblAyudaClave" runat="server" CssClass="form-text"
-                        Text="Dejala vacía para conservar la clave actual." Visible="false" />
+                        Text="Hasta 100 caracteres." />
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <asp:Label runat="server" AssociatedControlID="ddlPerfil" Text="Perfil" CssClass="form-label" />

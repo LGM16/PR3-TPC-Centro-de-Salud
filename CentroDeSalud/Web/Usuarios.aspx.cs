@@ -81,7 +81,9 @@ namespace Web
                         string idMedico = usuario.Medico?.Id.ToString();
                         ddlMedico.SelectedValue = ddlMedico.Items.FindByValue(idMedico ?? string.Empty)?.Value ?? string.Empty;
                         litFormulario.Text = "Editar usuario";
-                        lblAyudaClave.Visible = true;
+                        chkCambiarClave.Checked = false;
+                        chkCambiarClave.Visible = true;
+                        lblAyudaClave.Text = "Marcá Cambiar contraseña para reemplazar la actual.";
                         btnCancelar.Visible = true;
                         break;
 
@@ -112,7 +114,7 @@ namespace Web
             {
                 Id = IdEnEdicion,
                 NombreUsuario = txtNombre.Text,
-                Pass = txtClave.Text,
+                Pass = IdEnEdicion == 0 || chkCambiarClave.Checked ? txtClave.Text : null,
                 Perfil = new Perfil { Id = idPerfil },
                 Medico = idMedico > 0 ? new Medico { Id = idMedico } : null
             };
@@ -170,7 +172,9 @@ namespace Web
             ddlPerfil.SelectedValue = string.Empty;
             ddlMedico.SelectedValue = string.Empty;
             litFormulario.Text = "Nuevo usuario";
-            lblAyudaClave.Visible = false;
+            chkCambiarClave.Checked = false;
+            chkCambiarClave.Visible = false;
+            lblAyudaClave.Text = "Hasta 100 caracteres.";
             btnCancelar.Visible = false;
             lblMensaje.Visible = false;
         }
