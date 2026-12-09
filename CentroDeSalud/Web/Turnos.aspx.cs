@@ -8,7 +8,7 @@ using System.Web.UI.WebControls;
 
 namespace Web
 {
-    public partial class Turnos : Page
+    public partial class Turnos : PaginaAutenticada
     {
         protected void Page_Load(object sender, EventArgs e)
         {

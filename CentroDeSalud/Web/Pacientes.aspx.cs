@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Web.UI;
 using System.Web.UI.WebControls;
 using Dominio.Entidades;
 using Negocio;
 
 namespace Web
 {
-    public partial class Pacientes : Page
+    public partial class Pacientes : PaginaAutenticada
     {
         private PacienteNegocio negocio = new PacienteNegocio();
 

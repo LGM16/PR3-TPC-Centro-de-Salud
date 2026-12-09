@@ -19,5 +19,7 @@ namespace Web
         protected global::System.Web.UI.WebControls.TextBox txtPass;
 
         protected global::System.Web.UI.WebControls.Button btnIngresar;
+
+        protected global::System.Web.UI.WebControls.Label lblError;
     }
 }
