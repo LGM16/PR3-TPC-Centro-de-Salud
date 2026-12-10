@@ -18,6 +18,106 @@ namespace Negocio
                       INNER JOIN MEDICOS M ON T.IdMedico = M.Id
                       INNER JOIN ESPECIALIDADES E ON T.IdEspecialidad = E.Id";
 
+        private const string VinculoMedicoActivo =
+            @"EXISTS (SELECT 1 FROM USUARIOS U
+                       INNER JOIN MEDICOS MV ON MV.Id = U.IdMedico
+                       WHERE U.Id = @idUsuario AND U.Activo = 1 AND U.IdPerfil = @perfilMedico
+                         AND MV.Id = @idMedico AND MV.Activo = 1)";
+
+        public List<Turno> listarPorMedico(int idUsuario, int idMedico, DateTime fecha)
+        {
+            List<Turno> turnos = new List<Turno>();
+            AccesoDatos datos = new AccesoDatos();
+            try
+            {
+                datos.setearConsulta(ConsultaTurnos + " WHERE T.IdMedico = @idMedico AND T.Fecha = @fecha AND " +
+                    VinculoMedicoActivo + " ORDER BY T.Hora, T.Id");
+                cargarIdentidadMedico(datos, idUsuario, idMedico);
+                datos.setearParametro("@fecha", fecha.Date);
+                datos.ejecutarLectura();
+
+                while (datos.Lector.Read())
+                    turnos.Add(mapearTurno(datos.Lector));
+
+                return turnos;
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
+
+        public static bool horarioAlcanzado(DateTime fecha, TimeSpan hora)
+        {
+            return fecha.Date.Add(hora) <= DateTime.Now;
+        }
+
+        public void cerrarConDiagnostico(int idTurno, int idUsuario, int idMedico,
+            DateTime fechaOriginal, TimeSpan horaOriginal, EstadoTurno estadoOriginal, string diagnostico)
+        {
+            if (string.IsNullOrWhiteSpace(diagnostico))
+                throw new ArgumentException("Ingresá el diagnóstico.");
+
+            diagnostico = diagnostico.Trim();
+            if (diagnostico.Length > 1000)
+                throw new ArgumentException("El diagnóstico admite hasta 1000 caracteres.");
+
+            finalizarTurno(idTurno, idUsuario, idMedico, fechaOriginal, horaOriginal, estadoOriginal,
+                EstadoTurno.Cerrado, diagnostico);
+        }
+
+        public void marcarInasistencia(int idTurno, int idUsuario, int idMedico,
+            DateTime fechaOriginal, TimeSpan horaOriginal, EstadoTurno estadoOriginal)
+        {
+            finalizarTurno(idTurno, idUsuario, idMedico, fechaOriginal, horaOriginal, estadoOriginal,
+                EstadoTurno.NoAsistio, null);
+        }
+
+        private void finalizarTurno(int idTurno, int idUsuario, int idMedico,
+            DateTime fechaOriginal, TimeSpan horaOriginal, EstadoTurno estadoOriginal,
+            EstadoTurno estado, string diagnostico)
+        {
+            if (!horarioAlcanzado(fechaOriginal, horaOriginal))
+                throw new ArgumentException("Todavía no llegó el horario del turno.");
+
+            AccesoDatos datos = new AccesoDatos();
+            try
+            {
+                datos.setearConsulta(
+                    @"DECLARE @ahora datetime2 = SYSDATETIME();
+                      UPDATE TURNOS SET IdEstado = @estado, Diagnostico = @diagnostico
+                      WHERE Id = @idTurno AND IdMedico = @idMedico
+                        AND IdEstado IN (@nuevo, @reprogramado)
+                        AND Fecha = @fechaOriginal AND Hora = @horaOriginal AND IdEstado = @estadoOriginal
+                        AND (Fecha < CAST(@ahora AS date)
+                             OR (Fecha = CAST(@ahora AS date) AND Hora <= CAST(@ahora AS time)))
+                        AND " + VinculoMedicoActivo);
+                cargarIdentidadMedico(datos, idUsuario, idMedico);
+                datos.setearParametro("@idTurno", idTurno);
+                datos.setearParametro("@estado", (int)estado);
+                datos.setearParametro("@diagnostico", (object)diagnostico ?? DBNull.Value);
+                datos.setearParametro("@fechaOriginal", fechaOriginal.Date);
+                datos.setearParametro("@horaOriginal", horaOriginal);
+                datos.setearParametro("@estadoOriginal", (int)estadoOriginal);
+                datos.setearParametro("@nuevo", (int)EstadoTurno.Nuevo);
+                datos.setearParametro("@reprogramado", (int)EstadoTurno.Reprogramado);
+
+                if (datos.ejecutarAccion() != 1)
+                    throw new ArgumentException("El turno cambió o ya no está disponible. Actualizá la agenda.");
+            }
+            finally
+            {
+                datos.cerrarConexion();
+            }
+        }
+
+        private void cargarIdentidadMedico(AccesoDatos datos, int idUsuario, int idMedico)
+        {
+            datos.setearParametro("@idUsuario", idUsuario);
+            datos.setearParametro("@idMedico", idMedico);
+            datos.setearParametro("@perfilMedico", UsuarioNegocio.PerfilMedico);
+        }
+
         public List<Turno> listar()
         {
             List<Turno> lista = new List<Turno>();

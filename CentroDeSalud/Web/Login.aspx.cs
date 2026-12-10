@@ -55,10 +55,10 @@ namespace Web
             }
 
             Session["Usuario"] = usuario;
-            if (PaginaAutenticada.PuedeAcceder(usuario, typeof(_Default)))
+            if (PaginaAutenticada.PuedeAcceder(usuario, typeof(MisTurnos)))
+                Response.Redirect(ResolveUrl("~/MisTurnos"));
+            else
                 Response.Redirect(ResolveUrl("~/"));
-
-            Response.Redirect(ResolveUrl("~/Login"));
         }
     }
 }

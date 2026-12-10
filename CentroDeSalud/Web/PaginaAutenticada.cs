@@ -49,6 +49,9 @@ namespace Web
                 return false;
 
             int perfil = usuario.Perfil.Id;
+            if (typeof(MisTurnos).IsAssignableFrom(pagina))
+                return perfil == UsuarioNegocio.PerfilMedico;
+
             if (typeof(_Default).IsAssignableFrom(pagina) || typeof(Pacientes).IsAssignableFrom(pagina) ||
                 typeof(Medicos).IsAssignableFrom(pagina) || typeof(Turnos).IsAssignableFrom(pagina))
             {

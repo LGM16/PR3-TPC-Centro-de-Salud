@@ -54,6 +54,7 @@
                             <li id="enlaceEspecialidades" runat="server" class="nav-item"><a class="nav-link" runat="server" href="~/Especialidades">Especialidades</a></li>
                             <li id="enlaceTurnosTrabajo" runat="server" class="nav-item"><a class="nav-link" runat="server" href="~/TurnosTrabajo">Turnos de trabajo</a></li>
                             <li id="enlaceTurnos" runat="server" class="nav-item"><a class="nav-link" runat="server" href="~/Turnos">Turnos</a></li>
+                            <li id="enlaceMisTurnos" runat="server" class="nav-item"><a class="nav-link" runat="server" href="~/MisTurnos">Mis turnos</a></li>
                             <li id="enlaceUsuarios" runat="server" class="nav-item"><a class="nav-link" runat="server" href="~/Usuarios">Usuarios</a></li>
                             <li class="nav-item">
                                 <asp:Button ID="btnCerrarSesion" runat="server" Text="Cerrar sesión"

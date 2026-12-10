@@ -21,6 +21,10 @@ namespace Web
             enlaceEspecialidades.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Especialidades));
             enlaceTurnosTrabajo.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(TurnosTrabajo));
             enlaceTurnos.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Turnos));
+            enlaceMisTurnos.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(MisTurnos));
+            if (enlaceMisTurnos.Visible)
+                marcaInicio.HRef = ResolveUrl("~/MisTurnos");
+
             enlaceUsuarios.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Usuarios));
         }
 
