@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Data.SqlClient;
+using System.Web;
 using System.Web.UI;
 using Dominio.Entidades;
 using Negocio;
@@ -10,12 +11,27 @@ namespace Web
     {
         protected override void OnPreInit(EventArgs e)
         {
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+            PaginaAutenticada.ActualizarUsuarioSesion(Session);
             base.OnPreInit(e);
             MasterPageFile = "~/Site.Master";
         }
 
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            bool autenticado = Session["Usuario"] is Usuario;
+            formularioLogin.Visible = !autenticado;
+            sesionIniciada.Visible = autenticado;
+            if (autenticado)
+                Title = "Sesión iniciada";
+        }
+
         protected void btnIngresar_Click(object sender, EventArgs e)
         {
+            if (Session["Usuario"] is Usuario)
+                return;
+
             string clave = txtPass.Text;
             txtPass.Text = "";
 
@@ -39,7 +55,10 @@ namespace Web
             }
 
             Session["Usuario"] = usuario;
-            Response.Redirect(ResolveUrl("~/"));
+            if (PaginaAutenticada.PuedeAcceder(usuario, typeof(_Default)))
+                Response.Redirect(ResolveUrl("~/"));
+
+            Response.Redirect(ResolveUrl("~/Login"));
         }
     }
 }
