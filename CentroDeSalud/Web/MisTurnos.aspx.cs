@@ -31,7 +31,18 @@ namespace Web
 
             Button boton = (Button)e.CommandSource;
             GridViewRow fila = (GridViewRow)boton.NamingContainer;
-            int idTurno = (int)dgvMisTurnos.DataKeys[fila.RowIndex].Value;
+            DataKey turnoOriginal = dgvMisTurnos.DataKeys[fila.RowIndex];
+            int idTurno = (int)turnoOriginal["Id"];
+            DateTime fechaOriginal = (DateTime)turnoOriginal["Fecha"];
+            TimeSpan horaOriginal = (TimeSpan)turnoOriginal["Hora"];
+            EstadoTurno estadoOriginal = (EstadoTurno)turnoOriginal["Estado"];
+
+            if (!puedeFinalizar(estadoOriginal, fechaOriginal, horaOriginal))
+            {
+                mostrarMensaje("El turno todavía no está disponible. Actualizá la agenda.", "danger");
+                return;
+            }
+
             Usuario usuario = (Usuario)Session["Usuario"];
 
             try
@@ -40,12 +51,14 @@ namespace Web
                 if (e.CommandName == "Cerrar")
                 {
                     TextBox diagnostico = (TextBox)fila.FindControl("txtDiagnostico");
-                    negocio.cerrarConDiagnostico(idTurno, usuario.Id, obtenerIdMedico(usuario), diagnostico.Text);
+                    negocio.cerrarConDiagnostico(idTurno, usuario.Id, obtenerIdMedico(usuario),
+                        fechaOriginal, horaOriginal, estadoOriginal, diagnostico.Text);
                     mostrarMensaje("Turno cerrado.", "success");
                 }
                 else
                 {
-                    negocio.marcarInasistencia(idTurno, usuario.Id, obtenerIdMedico(usuario));
+                    negocio.marcarInasistencia(idTurno, usuario.Id, obtenerIdMedico(usuario),
+                        fechaOriginal, horaOriginal, estadoOriginal);
                     mostrarMensaje("Inasistencia registrada.", "success");
                 }
             }
@@ -70,9 +83,10 @@ namespace Web
             }
         }
 
-        protected bool puedeFinalizar(EstadoTurno estado)
+        protected bool puedeFinalizar(EstadoTurno estado, DateTime fecha, TimeSpan hora)
         {
-            return estado == EstadoTurno.Nuevo || estado == EstadoTurno.Reprogramado;
+            return (estado == EstadoTurno.Nuevo || estado == EstadoTurno.Reprogramado)
+                && TurnoNegocio.horarioAlcanzado(fecha, hora);
         }
 
         protected string mostrarEstado(EstadoTurno estado)

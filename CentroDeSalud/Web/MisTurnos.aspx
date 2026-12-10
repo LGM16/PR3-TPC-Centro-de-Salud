@@ -15,7 +15,7 @@
 
     <div class="table-responsive">
         <asp:GridView ID="dgvMisTurnos" runat="server" CssClass="table table-striped align-middle" AutoGenerateColumns="false"
-            DataKeyNames="Id" EmptyDataText="No tenés turnos para esta fecha." OnRowCommand="dgvMisTurnos_RowCommand">
+            DataKeyNames="Id,Fecha,Hora,Estado" EmptyDataText="No tenés turnos para esta fecha." OnRowCommand="dgvMisTurnos_RowCommand">
             <Columns>
                 <asp:BoundField DataField="Hora" HeaderText="Hora" DataFormatString="{0:hh\:mm}" />
                 <asp:TemplateField HeaderText="Paciente">
@@ -31,7 +31,7 @@
                 <asp:TemplateField HeaderText="Diagnóstico y acciones">
                     <ItemTemplate>
                         <%#: Eval("Diagnostico") %>
-                        <asp:Panel runat="server" Visible='<%# puedeFinalizar((Dominio.Enums.EstadoTurno)Eval("Estado")) %>'>
+                        <asp:Panel runat="server" Visible='<%# puedeFinalizar((Dominio.Enums.EstadoTurno)Eval("Estado"), (DateTime)Eval("Fecha"), (TimeSpan)Eval("Hora")) %>'>
                             <asp:Label runat="server" AssociatedControlID="txtDiagnostico" CssClass="form-label" Text="Diagnóstico (hasta 1000 caracteres)" />
                             <asp:TextBox ID="txtDiagnostico" runat="server" TextMode="MultiLine" Rows="2" CssClass="form-control mb-2" />
                             <asp:Button ID="btnCerrar" runat="server" Text="Cerrar turno" CommandName="Cerrar" CssClass="btn btn-sm btn-primary" />
