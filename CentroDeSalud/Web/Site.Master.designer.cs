@@ -37,5 +37,6 @@ namespace Web
         protected global::System.Web.UI.WebControls.Button btnCerrarSesion;
 
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceLogin;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceUsuarios;
     }
 }

@@ -11,6 +11,7 @@ namespace Negocio
         private SqlConnection conexion;
         private SqlCommand comando;
         private SqlDataReader lector;
+        private SqlTransaction transaccion;
 
         public SqlDataReader Lector
         {
@@ -26,6 +27,8 @@ namespace Negocio
 
         public void setearConsulta(string consulta)
         {
+            if (transaccion != null)
+                comando.Parameters.Clear();
             comando.CommandType = System.Data.CommandType.Text;
             comando.CommandText = consulta;
         }
@@ -38,7 +41,7 @@ namespace Negocio
         public void ejecutarLectura()
         {
             comando.Connection = conexion;
-            conexion.Open();
+            conectar();
             lector = comando.ExecuteReader();
         }
 
@@ -46,7 +49,7 @@ namespace Negocio
         public int ejecutarAccion()
         {
             comando.Connection = conexion;
-            conexion.Open();
+            conectar();
             return comando.ExecuteNonQuery();
         }
 
@@ -54,14 +57,38 @@ namespace Negocio
         public object ejecutarEscalar()
         {
             comando.Connection = conexion;
-            conexion.Open();
+            conectar();
             return comando.ExecuteScalar();
+        }
+
+        internal void iniciarTransaccion()
+        {
+            conectar();
+            transaccion = conexion.BeginTransaction();
+            comando.Transaction = transaccion;
+        }
+
+        internal void confirmarTransaccion()
+        {
+            transaccion.Commit();
+        }
+
+        private void conectar()
+        {
+            if (conexion.State != System.Data.ConnectionState.Open)
+                conexion.Open();
         }
 
         public void cerrarConexion()
         {
             if (lector != null)
                 lector.Close();
+            if (transaccion != null)
+            {
+                transaccion.Dispose();
+                transaccion = null;
+                comando.Transaction = null;
+            }
             conexion.Close();
         }
     }

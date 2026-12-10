@@ -163,7 +163,6 @@ CREATE TABLE PERFILES (
 GO
 
 -- IdMedico solo se completa para el perfil Médico (así sabe qué turnos ver).
--- Pass en texto plano por simplicidad; hashearla es una mejora posible.
 CREATE TABLE USUARIOS (
     Id            INT IDENTITY(1,1) NOT NULL,
     NombreUsuario VARCHAR(50)       NOT NULL,
@@ -173,6 +172,7 @@ CREATE TABLE USUARIOS (
     Activo        BIT               NOT NULL CONSTRAINT DF_USUARIOS_Activo DEFAULT 1,
     CONSTRAINT PK_USUARIOS PRIMARY KEY (Id),
     CONSTRAINT UQ_USUARIOS_NombreUsuario UNIQUE (NombreUsuario),
+    CONSTRAINT CK_USUARIOS_PassHash CHECK (LEN(Pass) = 83 AND Pass COLLATE Latin1_General_100_BIN2 LIKE 'pbkdf2$600000$%'),
     CONSTRAINT FK_USUARIOS_PERFILES FOREIGN KEY (IdPerfil) REFERENCES PERFILES (Id),
     CONSTRAINT FK_USUARIOS_MEDICOS  FOREIGN KEY (IdMedico) REFERENCES MEDICOS (Id),
     CONSTRAINT CK_USUARIOS_Medico CHECK (
@@ -249,8 +249,8 @@ INSERT INTO TURNOS (IdPaciente, IdMedico, IdEspecialidad, Fecha, Hora, Observaci
 -- Usuarios de prueba (usuario / contraseña): admin/admin, recepcion/recepcion,
 -- lfernandez/medico y dsosa/medico.
 INSERT INTO USUARIOS (NombreUsuario, Pass, IdPerfil, IdMedico) VALUES
-    ('admin',      'admin',     1, NULL),
-    ('recepcion',  'recepcion', 2, NULL),
-    ('lfernandez', 'medico',    3, 1),
-    ('dsosa',      'medico',    3, 4);
+    ('admin', 'pbkdf2$600000$ypsUWzJxiM0bAW7MwsVpFA==$S6ASNqTVD2imOBmOr4x3UKQlBAUAruN10CyHsHxqBes=', 1, NULL),
+    ('recepcion', 'pbkdf2$600000$OIlQR1yr9VkiSQT+5QNYtQ==$iRxtEkP2t/zaWPmPjTDjsyYsCqsiGpJwBlXN+uk7+10=', 2, NULL),
+    ('lfernandez', 'pbkdf2$600000$9XJfwjHHtIKQYbZAP3K0EA==$tX3PhLniu3ELHZ5DH7zgs8UIJsmYDJ7o9XgidyqlUIU=', 3, 1),
+    ('dsosa', 'pbkdf2$600000$Jseb2ZxFrjZFgqo3XTYv2g==$Mcg90OGt2icCEXdtvZEWEHUPz4aGZjTlQDDPZwVEDN0=', 3, 4);
 GO
