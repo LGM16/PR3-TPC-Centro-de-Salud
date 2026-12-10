@@ -45,5 +45,7 @@ namespace Web
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceTurnosTrabajo;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceTurnos;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceUsuarios;
+
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceMisTurnos;
     }
 }
