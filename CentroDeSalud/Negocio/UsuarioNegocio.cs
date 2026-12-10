@@ -8,6 +8,7 @@ namespace Negocio
     public class UsuarioNegocio
     {
         public const int PerfilAdministrador = 1;
+        public const int PerfilRecepcionista = 2;
         public const int PerfilMedico = 3;
 
         public List<Usuario> listar()
@@ -195,15 +196,21 @@ namespace Negocio
             return usuario;
         }
 
-        public bool esAdministradorActivo(int id)
+        public Usuario obtenerActivo(int id)
         {
             AccesoDatos datos = new AccesoDatos();
             try
             {
-                datos.setearConsulta("SELECT 1 FROM USUARIOS WHERE Id = @id AND IdPerfil = @admin AND Activo = 1");
+                datos.setearConsulta(@"
+                    SELECT U.Id, U.NombreUsuario, U.Activo, U.IdMedico, P.Id AS IdPerfil, P.Descripcion
+                    FROM USUARIOS U
+                    INNER JOIN PERFILES P ON P.Id = U.IdPerfil
+                    WHERE U.Id = @id AND U.Activo = 1");
                 datos.setearParametro("@id", id);
-                datos.setearParametro("@admin", PerfilAdministrador);
-                return datos.ejecutarEscalar() != null;
+                datos.ejecutarLectura();
+                if (datos.Lector.Read())
+                    return leerUsuario(datos.Lector);
+                return null;
             }
             finally
             {

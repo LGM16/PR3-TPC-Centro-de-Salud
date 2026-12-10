@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Web.UI;
 using Dominio.Entidades;
-using Negocio;
 
 namespace Web
 {
@@ -13,9 +12,16 @@ namespace Web
             bool autenticado = usuario != null;
             navegacionAutenticada.Visible = autenticado;
             enlaceLogin.Visible = !autenticado;
-            enlaceUsuarios.Visible = autenticado && usuario.Perfil != null &&
-                usuario.Perfil.Id == UsuarioNegocio.PerfilAdministrador &&
-                new UsuarioNegocio().esAdministradorActivo(usuario.Id);
+            enlaceInicio.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(_Default));
+            if (enlaceInicio.Visible)
+                marcaInicio.HRef = ResolveUrl("~/");
+
+            enlacePacientes.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Pacientes));
+            enlaceMedicos.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Medicos));
+            enlaceEspecialidades.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Especialidades));
+            enlaceTurnosTrabajo.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(TurnosTrabajo));
+            enlaceTurnos.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Turnos));
+            enlaceUsuarios.Visible = PaginaAutenticada.PuedeAcceder(usuario, typeof(Usuarios));
         }
 
         protected void btnCerrarSesion_Click(object sender, EventArgs e)

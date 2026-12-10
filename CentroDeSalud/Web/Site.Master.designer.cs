@@ -37,6 +37,13 @@ namespace Web
         protected global::System.Web.UI.WebControls.Button btnCerrarSesion;
 
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceLogin;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor marcaInicio;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceInicio;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlacePacientes;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceMedicos;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceEspecialidades;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceTurnosTrabajo;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceTurnos;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceUsuarios;
     }
 }

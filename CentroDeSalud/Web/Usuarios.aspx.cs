@@ -11,7 +11,10 @@ namespace Web
     {
         private readonly UsuarioNegocio negocio = new UsuarioNegocio();
 
-        protected Usuario Administrador { get; private set; }
+        protected Usuario Administrador
+        {
+            get { return (Usuario)Session["Usuario"]; }
+        }
 
         private int IdEnEdicion
         {
@@ -22,17 +25,6 @@ namespace Web
                 return (int)ViewState["IdEnEdicion"];
             }
             set { ViewState["IdEnEdicion"] = value; }
-        }
-
-        protected override void OnPreInit(EventArgs e)
-        {
-            base.OnPreInit(e);
-            Usuario usuario = (Usuario)Session["Usuario"];
-            if (usuario == null || usuario.Perfil == null || usuario.Perfil.Id != UsuarioNegocio.PerfilAdministrador ||
-                !negocio.esAdministradorActivo(usuario.Id))
-                throw new HttpException(403, "Esta página requiere un administrador activo.");
-
-            Administrador = usuario;
         }
 
         protected void Page_Load(object sender, EventArgs e)
