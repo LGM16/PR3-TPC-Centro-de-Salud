@@ -1,14 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.UI;
 using System.Web.UI.WebControls;
 using Dominio.Entidades;
 using Negocio;
 
 namespace Web
 {
-    public partial class Medicos : Page
+    public partial class Medicos : PaginaAutenticada
     {
         private MedicoNegocio negocio = new MedicoNegocio();
 
@@ -226,5 +225,6 @@ namespace Web
             lblMensaje.Text = mensaje;
             lblMensaje.Visible = true;
         }
+
     }
 }

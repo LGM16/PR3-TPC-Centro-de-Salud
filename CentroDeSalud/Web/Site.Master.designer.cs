@@ -31,5 +31,21 @@ namespace Web
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ContentPlaceHolder MainContent;
+
+        protected global::System.Web.UI.WebControls.PlaceHolder navegacionAutenticada;
+
+        protected global::System.Web.UI.WebControls.Button btnCerrarSesion;
+
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceLogin;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor marcaInicio;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceInicio;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlacePacientes;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceMedicos;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceEspecialidades;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceTurnosTrabajo;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceTurnos;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceUsuarios;
+
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl enlaceMisTurnos;
     }
 }
